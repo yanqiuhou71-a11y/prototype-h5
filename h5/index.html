@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><script>
+        (function() {
+            try {
+                // 1. 拦截 getImageData 报错
+                var originalGetImageData = CanvasRenderingContext2D.prototype.getImageData;
+                CanvasRenderingContext2D.prototype.getImageData = function() {
+                    try {
+                        return originalGetImageData.apply(this, arguments);
+                    } catch (e) {
+                        if (e.name === "SecurityError" || (e.message && e.message.indexOf("security") !== -1)) {
+                            console.warn("[AxureShow] 已拦截 Canvas getImageData 安全报错。");
+                            var sw = arguments[2] || 1, sh = arguments[3] || 1;
+                            return this.createImageData(Math.max(1, sw), Math.max(1, sh));
+                        }
+                        throw e;
+                    }
+                };
+                // 2. 拦截 toDataURL 报错
+                var originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
+                HTMLCanvasElement.prototype.toDataURL = function() {
+                    try {
+                        return originalToDataURL.apply(this, arguments);
+                    } catch (e) {
+                        if (e.name === "SecurityError" || (e.message && e.message.indexOf("security") !== -1)) {
+                            console.warn("[AxureShow] 已拦截 Canvas toDataURL 安全报错。");
+                            return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+                        }
+                        throw e;
+                    }
+                };
+                // 3. 保持图片按浏览器默认模式加载，避免对所有图片强制开启跨域读取
+                //    说明：普通 <img> 展示不需要 crossOrigin；一旦统一设为 anonymous，
+                //    就会强制要求资源响应必须带 Access-Control-Allow-Origin，导致部分可直开的图片被浏览器拦截。
+            } catch (e) {}
+        })();
+    </script><script id="ax-project-image-lazyload" src="https://www.axureshow.com/style/js/project-image-lazyload.js?v=1784391589" data-placeholder-src="https://www.axureshow.com/style/images/lazy-loading.gif"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TCYTH</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --pri: #0070CC; --pri-d: #005BA8; --pri-soft: #E6F2FC;
+    --orange: #FF6B35; --orange-soft: #FFF1EC;
+    --bg: #F4F6F9; --card: #FFFFFF; --ink: #1F2329; --ink2: #33373C;
+    --muted: #646A73; --muted2: #8F959E; --line: #EEF0F2;
+    --green: #00B42A; --green-soft: #E8FFEA; --warn: #FFAB00; --warn-soft: #FFF7E6;
+    --radius: 12px;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #DDE3EA; color: var(--ink); font-size: 14px; line-height: 1.5;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .phone {
+    position: relative; width: 390px; height: 844px; background: var(--bg);
+    border-radius: 30px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 24px 70px rgba(15, 27, 45, .28);
+  }
+  @media (max-width: 440px), (max-height: 860px) {
+    body { display: block; background: var(--bg); }
+    .phone { width: 100%; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+  }
+  /* 状态栏 */
+  .statusbar {
+    height: 30px; flex: 0 0 30px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; font-size: 11px; font-weight: 600; color: var(--ink); background: var(--bg);
+  }
+  .statusbar .icons { letter-spacing: 1px; font-size: 10px; opacity: .8; }
+  /* 导航栏 */
+  .navbar {
+    flex: 0 0 44px; height: 44px; display: flex; align-items: center; padding: 0 12px;
+    background: var(--bg); position: relative;
+  }
+  .navbar .back {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; color: var(--ink2); background: none; border: none;
+  }
+  .navbar .title { font-size: 16px; font-weight: 600; flex: 1; text-align: center; }
+  .navbar .right { width: 32px; font-size: 12px; color: var(--pri); text-align: right; }
+  /* 主区域 */
+  .screen { flex: 1; overflow-y: auto; padding: 0 14px 20px; -webkit-overflow-scrolling: touch; }
+  .screen::-webkit-scrollbar { display: none; }
+  .with-tab { padding-bottom: 76px; }
+  /* 底部 Tab */
+  .tabbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 62px; display: flex;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+    padding-bottom: 4px;
+  }
+  .tabbar button {
+    flex: 1; background: none; border: none; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; color: var(--muted2); font-size: 10px;
+  }
+  .tabbar button .ic { font-size: 19px; line-height: 1; filter: grayscale(.55); opacity: .75; }
+  .tabbar button.on { color: var(--pri); font-weight: 600; }
+  .tabbar button.on .ic { filter: none; opacity: 1; }
+  /* 通用 */
+  .card { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(20,30,45,.04); }
+  .card + .card, .card + .sec, .sec + .card, .sec + .sec { margin-top: 12px; }
+  .sec { margin-top: 16px; }
+  .sec-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .sec-title h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .sec-title h3::before { content: ''; width: 3px; height: 13px; border-radius: 2px; background: var(--pri); display: block; }
+  .sec-title .more { font-size: 12px; color: var(--muted2); background: none; border: none; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .muted2 { color: var(--muted2); font-size: 11.5px; }
+  .price { color: var(--orange); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .divider { height: 1px; background: var(--line); margin: 10px 0; }
+  .btn {
+    height: 44px; border-radius: 10px; background: var(--pri); color: #fff; border: none;
+    font-size: 15px; font-weight: 500; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:active { background: var(--pri-d); }
+  .btn.line { background: #fff; color: var(--ink2); border: 1px solid #DEE0E3; }
+  .btn.sm { height: 32px; font-size: 12.5px; width: auto; padding: 0 12px; border-radius: 8px; }
+  .btn.ghost { background: var(--pri-soft); color: var(--pri); }
+  .btn[disabled] { opacity: .45; }
+  .tag {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px;
+    font-size: 10.5px; font-weight: 500; white-space: nowrap;
+  }
+  .tag.blue { background: var(--pri-soft); color: var(--pri); }
+  .tag.green { background: var(--green-soft); color: var(--green); }
+  .tag.orange { background: var(--orange-soft); color: var(--orange); }
+  .tag.gray { background: #F2F3F5; color: var(--muted2); }
+  .tag.warn { background: var(--warn-soft); color: #B37A00; }
+  .tag.red { background: #FFECE8; color: #D83931; }
+  .cal-head { display: flex; align-items: center; gap: 6px; }
+  .cal-nav {
+    width: 28px; height: 28px; border: none; border-radius: 8px; background: #F2F4F7;
+    color: var(--muted); font-size: 16px; display: flex; align-items: center; justify-content: center;
+  }
+  .cal-days { display: flex; gap: 4px; margin-top: 10px; }
+  .cal-day {
+    flex: 1; min-width: 0; border: none; background: #F7F8FA; border-radius: 9px; padding: 7px 0 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--ink2);
+  }
+  .cal-day .dw { font-size: 10px; color: var(--muted2); }
+  .cal-day .dd { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cal-day.today { box-shadow: inset 0 0 0 1px var(--pri); }
+  .cal-day.on { background: var(--pri); box-shadow: none; }
+  .cal-day.on .dw, .cal-day.on .dd { color: #fff; }
+  .cal-hint { font-size: 11px; color: var(--muted2); margin-top: 8px; }
+  .filter-lb { font-size: 12px; font-weight: 500; color: var(--muted); margin: 12px 0 7px; }
+  .nutri-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .nutri-grid .ni { background: #F7F8FA; border-radius: 9px; padding: 9px 4px; text-align: center; }
+  .nutri-grid .ni b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nutri-grid .ni span { font-size: 10.5px; color: var(--muted2); }
+  .share-card {
+    margin-top: 12px; border-radius: 14px; padding: 14px;
+    background: linear-gradient(135deg, #E6F2FC, #F3E8FF); border: 1px solid #E3EDF9;
+  }
+  .share-hd { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+  .share-logo {
+    width: 26px; height: 26px; border-radius: 8px; background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .share-title { font-size: 15.5px; font-weight: 600; margin-top: 10px; }
+  .share-sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+  .share-foot {
+    display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px;
+    border-top: 1px dashed rgba(0, 0, 0, .08); font-size: 11px; color: var(--muted2);
+  }
+  .share-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .search-input {
+    flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px;
+    font-size: 13px; background: #fff; color: var(--ink);
+  }
+  .food-row { padding: 11px 0; }
+  .food-row + .food-row { border-top: 1px solid var(--line); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    height: 30px; padding: 0 14px; border-radius: 15px; background: #fff; border: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px; display: inline-flex; align-items: center;
+  }
+  .chip.on { background: var(--pri); border-color: var(--pri); color: #fff; font-weight: 500; }
+  .seg { display: flex; background: #EBEEF3; border-radius: 9px; padding: 3px; }
+  .seg button { flex: 1; height: 30px; border: none; background: none; border-radius: 7px; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .empty { text-align: center; color: var(--muted2); font-size: 12.5px; padding: 26px 0; }
+  /* 工作台 */
+  .hero {
+    margin: 4px 0 0; padding: 16px; border-radius: 16px; color: #fff; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #005BA8 0%, #0070CC 58%, #2E9BF0 100%);
+    box-shadow: 0 8px 22px rgba(0,112,204,.22);
+  }
+  .hero::after {
+    content: ''; position: absolute; width: 150px; height: 150px; border-radius: 50%;
+    background: rgba(255,255,255,.12); right: -46px; top: -56px;
+  }
+  .hero .h-top { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; opacity: .9; }
+  .hero h2 { font-size: 19px; font-weight: 600; margin-top: 8px; }
+  .hero-canteen { display: flex; align-items: center; gap: 8px; }
+  .switch-pill {
+    font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 12px;
+    background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.32);
+  }
+  .hero .sub { font-size: 11.5px; opacity: .82; margin-top: 3px; }
+  .hero .h-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; position: relative; z-index: 1; }
+  .hero .pill { background: rgba(255,255,255,.18); border-radius: 12px; padding: 4px 10px; font-size: 11.5px; }
+  /* 快捷入口 */
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .quick button {
+    background: #fff; border: none; border-radius: 12px; padding: 12px 4px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink2);
+  }
+  .quick .qi {
+    width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  /* 今日菜单 */
+  .dish-line { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+  .dish-line + .dish-line { border-top: 1px solid var(--line); }
+  .dish-thumb { width: 42px; height: 42px; border-radius: 9px; background: var(--pri-soft); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  /* 菜品列表 */
+  .dish-list .card { padding: 12px 14px; }
+  .dish-list .name { font-size: 14.5px; font-weight: 600; }
+  .dish-list .meta { font-size: 11.5px; color: var(--muted2); margin-top: 2px; }
+  /* 悬浮按钮 */
+  .fab {
+    position: absolute; left: 14px; right: 14px; bottom: 74px; height: 46px; border-radius: 12px;
+    background: linear-gradient(135deg, #0070CC, #2E9BF0); color: #fff; border: none; font-size: 14.5px; font-weight: 600;
+    box-shadow: 0 10px 24px rgba(0,112,204,.32); display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  /* 日期条 */
+  .datebar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+  .datebar::-webkit-scrollbar { display: none; }
+  .datebar button {
+    flex: 0 0 auto; width: 58px; padding: 8px 0 7px; border-radius: 10px; background: #fff;
+    border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .datebar button .d { font-size: 10px; color: var(--muted2); }
+  .datebar button .n { font-size: 13.5px; font-weight: 600; }
+  .datebar button.on { background: var(--pri); border-color: var(--pri); }
+  .datebar button.on .d, .datebar button.on .n { color: #fff; }
+  /* 订货列表 */
+  .order-item { display: flex; gap: 10px; padding: 11px 0; align-items: flex-start; }
+  .order-item + .order-item { border-top: 1px solid var(--line); }
+  .ck {
+    width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid #C9CDD4; background: #fff;
+    display: flex; align-items: center; justify-content: center; color: #C9CDD4; font-size: 12px; flex: 0 0 19px; margin-top: 1px;
+  }
+  .ck.on { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .stepper { display: flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .stepper button { width: 26px; height: 26px; background: #F7F8FA; border: none; color: var(--muted); font-size: 14px; }
+  .stepper span { min-width: 32px; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .stepper.sm button { width: 23px; height: 23px; font-size: 12.5px; }
+  .stepper.sm span { min-width: 26px; font-size: 12px; }
+  .order-foot {
+    position: absolute; left: 0; right: 0; bottom: 62px; background: #fff; border-top: 1px solid var(--line);
+    padding: 9px 14px; display: flex; align-items: center; gap: 12px;
+  }
+  /* 我的 */
+  .me-hero { background: linear-gradient(135deg, #005BA8, #0070CC); color: #fff; border-radius: 16px; padding: 18px 16px; display: flex; gap: 12px; align-items: center; }
+  .avatar { width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .list-row { display: flex; align-items: center; gap: 10px; padding: 13px 0; font-size: 13.5px; }
+  .list-row + .list-row { border-top: 1px solid var(--line); }
+  .list-row .lf { font-size: 17px; width: 22px; text-align: center; }
+  .list-row .v { color: var(--muted2); font-size: 12.5px; }
+  .chev { color: #C9CDD4; font-size: 15px; }
+  /* 弹层 */
+  .mask { position: absolute; inset: 0; background: rgba(15,27,45,.42); display: none; z-index: 80; }
+  .mask.on { display: block; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 18px 18px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .25s ease; z-index: 81;
+  }
+  .sheet.on { transform: none; }
+  .sheet h4 { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+  .sheet .s-sub { font-size: 12px; color: var(--muted2); margin-bottom: 14px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px; font-size: 13.5px; background: #fff;
+  }
+  .field input:focus, .field select:focus { border-color: var(--pri); }
+  .toast {
+    position: absolute; left: 50%; bottom: 120px; transform: translate(-50%, 12px); background: rgba(31,35,41,.92);
+    color: #fff; font-size: 12.5px; padding: 9px 16px; border-radius: 8px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; z-index: 200; max-width: 82%; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .progress { position: absolute; inset: 0; background: rgba(255,255,255,.96); z-index: 150; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .progress.on { display: flex; }
+  .spinner { width: 34px; height: 34px; border: 3px solid var(--pri-soft); border-top-color: var(--pri); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress .p-txt { font-size: 13px; color: var(--muted); }
+  .bar { height: 4px; width: 190px; background: #EBEEF3; border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--pri); transition: width .3s; }
+</style>
+</head>
+<body><script src="https://www.axureshow.com/common/api-router.js?v=1787870308" data-api-site-url="https://api.axureshow.com" data-legacy-api-site-url="https://www.axureshow.com" data-legacy-enabled="1" data-wechat-legacy-paths="/api/wechat_code_create.php,/api/wechat_code_status.php,/api/wechat_bind_phone.php"></script><div id="prototypeOverlay" data-project-code="OuQdbyhk" data-is-logged-in="0" data-csrf-token="35f0b73044aa668a72774456328c9bd0a65e91315438650c382962832f61e066" data-report-login-url="https://www.axureshow.com/yanshiadmin/index.php?source=%2Fuser%2Ffeedback.php%3Fsubmit_pending_report%3D1" data-report-submit-url="https://api.axureshow.com/api/prototype_report_feedback.php" data-show-floating-shield="1" data-css-v="1792915190"></div><script src="https://www.axureshow.com/style/js/prototype-popup.js?v=1792915190"></script><link rel="stylesheet" href="https://www.axureshow.com/style/css/comment.css?v=1792915190"><div id="ax-comment-root" style="display:none" data-project-code="OuQdbyhk" data-source-url="/project/OuQdbyhk/h5/index.html" data-css-v="1792915190"></div><script src="https://www.axureshow.com/style/js/comment.js?v=1792915190"></script><script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?569284bd4f73498e99f95390b8123820";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ 100%</span></div>
+  <div class="navbar" id="navbar"></div>
+  <main class="screen" id="screen"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+  <div class="mask" id="mask" onclick="closeSheet()"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="progress" id="progress">
+    <div class="spinner"></div>
+    <div class="p-txt" id="pTxt">AI 正在生成菜单…</div>
+    <div class="bar"><i id="pBar"></i></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+/* ============ 数据 ============ */
+const SUBS = [
+  { phone: '13800138001', name: '陈思远', role: '菜单操作', on: true },
+  { phone: '13800138002', name: '李采购', role: '订货操作', on: true },
+  { phone: '13800138003', name: '王主管', role: '只读', on: false }
+];
+const CANTEENS = [
+  {
+    name: 'E9 大厦食堂', ent: '宏图智能', owner: '陈盛', phone: '13800000002',
+    address: '北京市朝阳区 E9 大厦 B1', status: '营业中', account: '13800000002', post: '食堂管理员', self: false,
+    types: [
+      { key: 'e9-lingdian', name: '零点餐 · 员工餐', meals: ['早餐', '午餐', '晚餐'], people: 600, standard: '18 元/人', note: '按菜品自选' },
+      { key: 'e9-zizhu', name: '自助餐 · 员工餐', meals: ['午餐'], people: 300, standard: '25 元/人', note: '固定套餐' }
+    ]
+  },
+  {
+    name: '上地科技园食堂', ent: '宏图智能', owner: '陈盛', phone: '13800000002',
+    address: '北京市海淀区上地十街 10 号 B1', status: '营业中', account: '13800000002', post: '食堂管理员', self: true,
+    types: [
+      { key: 'sd-lingdian', name: '零点餐 · 员工餐', meals: ['早餐', '午餐'], people: 520, standard: '16 元/人', note: '按菜品自选' }
+    ]
+  },
+  {
+    name: '中关村软件园食堂', ent: '宏图智能', owner: '陈盛', phone: '13800000002',
+    address: '北京市海淀区东北旺西路 8 号 1 层', status: '筹备中', account: '13800000002', post: '食堂管理员', self: true,
+    types: [
+      { key: 'zgc-zizhu', name: '自助餐 · 员工餐', meals: ['午餐'], people: 300, standard: '28 元/人', note: '固定套餐' }
+    ]
+  }
+];
+function curCanteen() { return CANTEENS[state.canteenIdx] || CANTEENS[0]; }
+const DISHES = [
+  { id: 'D1', name: '红烧肉', icon: '🍖', cost: 6.8, qty: 120, state: '未配置', meal: '零点餐', mealTime: '午餐', type: '热菜主菜', ing: [['五花肉', '0.12kg', 4.6], ['生抽', '8ml', 0.3], ['冰糖', '6g', 0.2], ['八角等香料', '2g', 0.4], ['人工与能耗', '—', 1.3]] },
+  { id: 'D2', name: '宫保鸡丁', icon: '🍗', cost: 5.2, qty: 100, state: '配置异常', meal: '零点餐', mealTime: '午餐', type: '热菜半荤', ing: [['鸡胸肉', '0.1kg', 3.2], ['花生米', '15g', 0.5], ['干辣椒', '4g', 0.3], ['调味汁', '30ml', 0.4], ['人工与能耗', '—', 0.8]] },
+  { id: 'D3', name: '清炒时蔬', icon: '🥬', cost: 2.4, qty: 100, state: '已配置', meal: '零点餐', mealTime: '午餐', type: '热菜素菜', ing: [['时令青菜', '0.15kg', 1.2], ['蒜', '5g', 0.1], ['食用油', '8ml', 0.2], ['人工与能耗', '—', 0.9]] },
+  { id: 'D4', name: '番茄炒蛋', icon: '🍅', cost: 3.1, qty: 100, state: '未配置', meal: '自助餐', mealTime: '午餐', type: '热菜半荤', ing: [['番茄', '0.12kg', 1.1], ['鸡蛋', '0.1kg', 1.5], ['糖盐', '3g', 0.1], ['人工与能耗', '—', 0.4]] },
+  { id: 'D5', name: '紫菜蛋花汤', icon: '🥣', cost: 1.6, qty: 120, state: '已配置', meal: '自助餐', mealTime: '午餐', type: '汤羹汤品', ing: [['紫菜', '3g', 0.5], ['鸡蛋', '0.04kg', 0.6], ['虾皮', '2g', 0.2], ['人工与能耗', '—', 0.3]] },
+  { id: 'D6', name: '白米饭', icon: '🍚', cost: 0.9, qty: 200, state: '已配置', meal: '自助餐', mealTime: '午餐', type: '主食', ing: [['大米', '0.11kg', 0.55], ['人工与能耗', '—', 0.35]] },
+  { id: 'D7', name: '小米粥', icon: '🥣', cost: 0.6, qty: 150, state: '未配置', meal: '零点餐', mealTime: '早餐', type: '主食', ing: [['小米', '0.05kg', 0.35], ['人工与能耗', '—', 0.25]] },
+  { id: 'D8', name: '鲜肉包', icon: '🥟', cost: 1.2, qty: 120, state: '已配置', meal: '零点餐', mealTime: '早餐', type: '主食', ing: [['面粉', '0.05kg', 0.2], ['猪肉馅', '0.03kg', 0.7], ['人工与能耗', '—', 0.3]] },
+  { id: 'D9', name: '凉拌木耳', icon: '🥗', cost: 1.8, qty: 80, state: '配置异常', meal: '零点餐', mealTime: '晚餐', type: '清爽凉菜', ing: [['干木耳', '8g', 0.9], ['小米椒', '3g', 0.2], ['陈醋', '10ml', 0.15], ['人工与能耗', '—', 0.55]] }
+];
+/* 菜品营养值（每份，参考 PC 营养数据） */
+const DISH_NUTRI = {
+  D1: { kcal: 520, p: 16.5, fat: 45.2, carb: 9.8, fiber: 0.4, na: 820 },
+  D2: { kcal: 380, p: 22.3, fat: 26.5, carb: 14.2, fiber: 2.1, na: 760 },
+  D3: { kcal: 120, p: 3.2, fat: 8.5, carb: 8.1, fiber: 2.8, na: 420 },
+  D4: { kcal: 180, p: 9.8, fat: 12.4, carb: 7.2, fiber: 1.3, na: 380 },
+  D5: { kcal: 60, p: 4.2, fat: 3.1, carb: 3.5, fiber: 0.6, na: 480 },
+  D6: { kcal: 230, p: 4.8, fat: 0.6, carb: 51.2, fiber: 0.6, na: 2 },
+  D7: { kcal: 90, p: 2.6, fat: 0.9, carb: 18.5, fiber: 0.4, na: 5 },
+  D8: { kcal: 210, p: 7.5, fat: 9.2, carb: 24.8, fiber: 1.1, na: 460 },
+  D9: { kcal: 95, p: 3.1, fat: 5.8, carb: 9.2, fiber: 3.6, na: 520 }
+};
+const FOODS = [
+  { id: 'F1', name: '五花肉', goods: '冷鲜五花肉（去皮去骨）', unit: 'kg', price: 38.5, qty: 6, sup: '正大' },
+  { id: 'F2', name: '鸡胸肉', goods: '冷冻鸡胸肉', unit: 'kg', price: 22.0, qty: 4, sup: '正大' },
+  { id: 'F3', name: '时令青菜', goods: '本地小青菜', unit: 'kg', price: 5.6, qty: 18, sup: '百鲜采' },
+  { id: 'F4', name: '番茄', goods: '沙瓤番茄', unit: 'kg', price: 7.2, qty: 8, sup: '百鲜采' },
+  { id: 'F5', name: '鸡蛋', goods: '红皮鸡蛋（散装称重）', unit: 'kg', price: 11.8, qty: 12, sup: '正大' },
+  { id: 'F6', name: '大米', goods: '东北珍珠米 25kg/袋', unit: '袋', price: 128, qty: 3, sup: '中粮' },
+  { id: 'F7', name: '花生米', goods: '生花生米 1kg/袋', unit: '袋', price: 16.5, qty: 2, sup: '新发地' },
+  { id: 'F8', name: '紫菜', goods: '干紫菜 100g/包', unit: '包', price: 9.9, qty: 5, sup: '新发地' }
+];
+const INGREDIENTS = [
+  { id: 'I1', name: '五花肉', spec: '冷鲜 / 去皮去骨', unit: 'kg', conv: 0, price: 38.5, sup: '正大', cat: '肉蛋禽', status: '正常' },
+  { id: 'I2', name: '鸡胸肉', spec: '冷冻 / 袋装', unit: 'kg', conv: 0, price: 22.0, sup: '正大', cat: '肉蛋禽', status: '正常' },
+  { id: 'I3', name: '排骨', spec: '冷鲜 / 切段', unit: 'kg', conv: 0, price: 45.0, sup: '百鲜采', cat: '肉蛋禽', status: '预停售', effDate: '2026-12-01', reason: '供应商断供' },
+  { id: 'I4', name: '鸡蛋', spec: '红皮 / 大码（散装称重）', unit: 'kg', conv: 0, price: 11.8, sup: '正大', cat: '肉蛋禽', status: '正常' },
+  { id: 'I5', name: '时令青菜', spec: '本地 / 新鲜', unit: 'kg', conv: 0, price: 5.6, sup: '百鲜采', cat: '蔬菜水果', status: '正常' },
+  { id: 'I6', name: '番茄', spec: '沙瓤 / 单果250g+', unit: 'kg', conv: 0, price: 7.2, sup: '百鲜采', cat: '蔬菜水果', status: '正常' },
+  { id: 'I7', name: '土豆', spec: '黄心 / 净菜', unit: '袋', conv: 5, price: 26.0, sup: '新发地', cat: '蔬菜水果', status: '正常' },
+  { id: 'I8', name: '青椒', spec: '薄皮 / 新鲜', unit: 'kg', conv: 0, price: 6.5, sup: '新发地', cat: '蔬菜水果', status: '停售' },
+  { id: 'I9', name: '大米', spec: '东北珍珠米 / 25kg', unit: '袋', conv: 12.5, price: 128, sup: '中粮', cat: '粮油调料', status: '正常' },
+  { id: 'I10', name: '大豆油', spec: '一级 / 20L', unit: '桶', conv: 20.4, price: 218, sup: '中粮', cat: '粮油调料', status: '正常' },
+  { id: 'I11', name: '生抽', spec: '海天 / 1.9L×6', unit: '箱', conv: 6, price: 96, sup: '中粮', cat: '粮油调料', status: '正常' },
+  { id: 'I12', name: '干香菇', spec: '特级 / 500g', unit: '袋', conv: 0.5, price: 32, sup: '山珍', cat: '粮油调料', status: '正常' },
+  { id: 'I13', name: '花生米', spec: '生花生米 / 1kg', unit: '袋', conv: 1, price: 16.5, sup: '新发地', cat: '粮油调料', status: '正常' },
+  { id: 'I14', name: '紫菜', spec: '干紫菜 / 100g', unit: '包', conv: 0.1, price: 9.9, sup: '新发地', cat: '粮油调料', status: '正常' }
+];
+const FOOD_CATS = ['肉蛋禽', '蔬菜水果', '粮油调料'];
+const FOOD_CAT_ICON = { '肉蛋禽': '🥩', '蔬菜水果': '🥬', '粮油调料': '🧂' };
+const FOOD_CAT_BG = { '肉蛋禽': '#FFF1EC', '蔬菜水果': '#E8FFEA', '粮油调料': '#FFF7E6' };
+const FOOD_CAT_KW = {
+  '粮油调料': ['油', '米', '面', '粉', '盐', '糖', '酱', '醋', '抽', '调料', '香料', '干货', '菇', '木耳', '腐竹', '粉丝', '淀粉', '花椒', '八角', '桂皮', '香叶', '干椒', '紫菜', '海带', '罐头', '饮料', '酒'],
+  '肉蛋禽': ['肉', '鸡', '鸭', '鹅', '猪', '牛', '羊', '蛋', '排骨', '鱼', '虾', '蟹', '贝', '海鲜', '肠', '肚', '肝', '翅', '腿', '爪', '骨', '丸', '蹄', '五花', '里脊', '培根', '火腿', '腊'],
+  '蔬菜水果': ['菜', '蔬', '果', '瓜', '豆', '椒', '茄', '葱', '姜', '蒜', '薯', '藕', '笋', '萝卜', '番茄', '土豆', '玉米', '芹', '韭', '菠', '芽', '苗', '柿', '柠', '橙', '苹', '梨', '桃', '葡萄', '香蕉', '莓', '枣', '橘']
+};
+const SUP_TAG = { '正大': 'green', '百鲜采': 'blue', '新发地': 'orange', '中粮': 'warn' };
+const ORDER_DATES = (() => {
+  const w = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const pad = n => String(n).padStart(2, '0');
+  const base = new Date();
+  return Array.from({ length: 15 }, (_, i) => {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    return { key: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), md: pad(d.getMonth() + 1) + '/' + pad(d.getDate()), week: i === 0 ? '今天' : (i === 1 ? '明天' : w[d.getDay()]) };
+  });
+})();
+/* 菜单确认批次（本周 / 下周两周，整周一次确认） */
+const MENUS = (() => {
+  const list = [];
+  [0, 1].forEach(w => weekDaysOf(w).forEach((d) => {
+    const key = dkey(d);
+    const ids = menuDishesFor(key).map(x => x.id);
+    list.push({
+      date: key, md: pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()), week: w,
+      status: '待确认', confirmedAt: '', dishIds: ids
+    });
+  }));
+  return list;
+})();
+
+/* ============ 状态 ============ */
+const DT_TYPES = ['热菜主菜', '热菜半荤', '热菜素菜', '汤羹汤品', '清爽凉菜', '主食'];
+const MEAL_TIMES = ['早餐', '午餐', '晚餐', '夜宵'];
+const DT_DEPT = { '热菜主菜': '热菜', '热菜半荤': '热菜', '热菜素菜': '热菜', '汤羹汤品': '汤羹', '清爽凉菜': '凉菜', '主食': '主食' };
+/* 每个餐次的菜品类型数量（对齐 PC 端配置项） */
+const MEAL_DEFAULT_QTY = {
+  '早餐': { '热菜主菜': 0, '热菜半荤': 1, '热菜素菜': 1, '汤羹汤品': 1, '清爽凉菜': 0, '主食': 2 },
+  '午餐': { '热菜主菜': 2, '热菜半荤': 1, '热菜素菜': 1, '汤羹汤品': 1, '清爽凉菜': 1, '主食': 1 },
+  '晚餐': { '热菜主菜': 2, '热菜半荤': 1, '热菜素菜': 1, '汤羹汤品': 1, '清爽凉菜': 1, '主食': 1 },
+  '夜宵': { '热菜主菜': 1, '热菜半荤': 1, '热菜素菜': 0, '汤羹汤品': 1, '清爽凉菜': 0, '主食': 1 }
+};
+/* 每个餐次的食材配额（单位：斤），来源于企业食堂基础数据 */
+const QUOTA_ITEMS = ['牛肉', '羊肉', '水产', '鸡肉', '猪肉', '鸭肉'];
+const QUOTA_DEFAULT = {
+  '早餐': { '牛肉': 5, '羊肉': 0, '水产': 0, '鸡肉': 3, '猪肉': 8, '鸭肉': 0 },
+  '午餐': { '牛肉': 18, '羊肉': 6, '水产': 12, '鸡肉': 15, '猪肉': 26, '鸭肉': 8 },
+  '晚餐': { '牛肉': 12, '羊肉': 4, '水产': 8, '鸡肉': 10, '猪肉': 18, '鸭肉': 5 },
+  '夜宵': { '牛肉': 4, '羊肉': 2, '水产': 3, '鸡肉': 5, '猪肉': 6, '鸭肉': 2 }
+};
+
+/* 菜单样本：周菜单模板，按菜品数量分类 / 餐型 / 季节归档 */
+const MENU_SAMPLES = [
+  { id: 'S-01', name: '春季·零点 60 道经典', qty: '60道以内', meal: '零点', season: '春', dishes: 58, covers: '早/午' },
+  { id: 'S-02', name: '夏季·自助 100 道精选', qty: '100道以内', meal: '自助', season: '夏', dishes: 96, covers: '午/晚' },
+  { id: 'S-03', name: '秋季·零点 百道大菜单', qty: '100道以上', meal: '零点', season: '秋', dishes: 126, covers: '午/晚' },
+  { id: 'S-04', name: '冬季·自助 暖冬 60 道', qty: '60道以内', meal: '自助', season: '冬', dishes: 52, covers: '早/午/晚' },
+  { id: 'S-05', name: '春季·自助 百道时令', qty: '100道以内', meal: '自助', season: '春', dishes: 88, covers: '午/晚' },
+  { id: 'S-06', name: '夏季·零点 60 道清爽', qty: '60道以内', meal: '零点', season: '夏', dishes: 55, covers: '早/午' },
+  { id: 'S-07', name: '秋季·自助 丰秋百道', qty: '100道以上', meal: '自助', season: '秋', dishes: 132, covers: '午/晚' },
+  { id: 'S-08', name: '冬季·零点 暖冬经典', qty: '100道以内', meal: '零点', season: '冬', dishes: 76, covers: '早/午/晚' }
+];
+
+/* 敬请期待：一体化各系统规划功能点 */
+const FUTURE_SYSTEMS = [
+  { name: '人力系统', icon: '👥', items: [
+    { key: 'hr1', name: '人员入转调离', likes: 128 },
+    { key: 'hr2', name: '排班与考勤', likes: 96 },
+    { key: 'hr3', name: '薪酬核算', likes: 87 }
+  ] },
+  { name: '供应链', icon: '🚚', items: [
+    { key: 'sc1', name: '采购协同', likes: 112 },
+    { key: 'sc2', name: '供应商对账', likes: 78 },
+    { key: 'sc3', name: '仓储配送', likes: 64 }
+  ] },
+  { name: '财务系统', icon: '💰', items: [
+    { key: 'fi1', name: '成本核算', likes: 93 },
+    { key: 'fi2', name: '发票管理', likes: 51 },
+    { key: 'fi3', name: '经营报表', likes: 108 }
+  ] },
+  { name: '营养健康', icon: '🥗', items: [
+    { key: 'nu1', name: '营养配餐', likes: 146 },
+    { key: 'nu2', name: '营养报告', likes: 82 },
+    { key: 'nu3', name: '过敏原管理', likes: 69 }
+  ] },
+  { name: '门店运营', icon: '🏬', items: [
+    { key: 'st1', name: '多门店台账', likes: 74 },
+    { key: 'st2', name: '巡检管理', likes: 58 },
+    { key: 'st3', name: '设备报修', likes: 45 }
+  ] }
+];
+
+const state = {
+  tab: 'home', sub: null, meal: '零点餐', canteenIdx: 0,
+  menuDates: new Set(weekDaysOf(1).map(d => dkey(d))), calOffset: 1, menuMeal: '全部', menuType: '全部',
+  orderDate: 0, points: 100, aiDays: 1,
+  orderQty: Object.fromEntries(FOODS.map(f => [f.id, f.qty])),
+  selected: new Set(['F1', 'F3', 'F5']),
+  aiDone: false,  cfgDates: new Set(weekDaysOf(1).map(d => dkey(d))), cfgWeek: 1, interval: 3, repeat: 70,
+  dtTypes: new Set(['热菜主菜', '热菜半荤', '汤羹汤品', '清爽凉菜', '主食']),
+  rMeal: '全部', rType: '全部', dishFrom: null,
+  hisTab: 'history', hisDates: new Set(weekDaysOf(-1).map(d => dkey(d))), hisCalOffset: -1, hisMeal: '全部', hisType: '全部',
+  sampQty: '全部', sampMeal: '全部', sampSeason: '全部',
+  cfgMeal: '午餐',
+  qtyMeal: JSON.parse(JSON.stringify(MEAL_DEFAULT_QTY)),
+  quotaMeal: JSON.parse(JSON.stringify(QUOTA_DEFAULT)),
+  fixedMeal: { '早餐': new Set(), '午餐': new Set(['主食']), '晚餐': new Set(), '夜宵': new Set() },
+  received: { F3: 12.0 }, ordered: false, checked: false, subs: SUBS.slice(),
+  checkDishWeights: {}, checkDelivery: {}, funcLikes: new Set(), pointLogs: [],
+  aiMenuDishes: [], aiMenuDates: [],
+  cfWeek: 1, cfDate: '全部', cfMeal: '全部', cfType: '全部',
+  aiDate: '全部', aiMeal: '全部', aiType: '全部',
+  foodCat: '全部', foodStatus: '全部', foodKw: ''
+};
+
+/* ============ 工具 ============ */
+const $ = id => document.getElementById(id);
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.__t); toast.__t = setTimeout(() => t.classList.remove('on'), 1900);
+}
+function openSheet(html) { $('sheet').innerHTML = html; $('mask').classList.add('on'); $('sheet').classList.add('on'); }
+function closeSheet() { $('mask').classList.remove('on'); $('sheet').classList.remove('on'); }
+function openPointLogs() {
+  const logs = state.pointLogs.slice().reverse();
+  openSheet(`
+    <h4>积分消耗明细</h4>
+    <div class="s-sub">当前剩余 ${state.points} 分</div>
+    ${logs.length ? logs.map(l => `
+      <div class="list-row">
+        <div class="grow"><div style="font-weight:600;font-size:13.5px">${l.scene}</div><div class="muted2">${l.time}</div></div>
+        <span style="font-weight:600;color:#D83931">${l.points < 0 ? '−' : '+'}${Math.abs(l.points)}</span>
+      </div>`).join('')
+      : '<div class="empty">暂无积分收支记录</div>'}
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">关闭</button></div>`);
+}
+function money(n) { return '¥' + n.toFixed(2); }
+const TABS = [
+  { id: 'home', label: '工作台', icon: '🏠' },
+  { id: 'menu', label: '菜单', icon: '🍽' },
+  { id: 'orderHub', label: '订货', icon: '📦' },
+  { id: 'me', label: '我的', icon: '👤' }
+];
+const TITLES = {
+  home: ['工作台', ''], menu: ['菜单管理', ''], orderHub: ['订货管理', ''], order: ['订货确认', ''], me: ['我的', ''],
+  dish: ['菜品配置', ''], ai: ['AI 生成菜单', ''], aiMenu: ['生成菜单', ''], history: ['历史菜单', ''], menuConfirm: ['菜单确认', ''],
+  check: ['订货核对', ''], subs: ['子账号管理', '添加'], comingSoon: ['敬请期待', ''],
+  canteen: ['食堂管理', ''], foodlib: ['食材管理', '']
+};
+
+/* 菜品配置状态 */
+function dishTagText(d) { return d.state; }
+function dishTagCls(d) {
+  if (d.state === '已配置') return 'green';
+  if (d.state === '配置异常') return 'red';
+  return 'blue';
+}
+function menuDishCard(d) {
+  return `<div class="card" style="cursor:pointer" onclick="openDish('${d.id}')">
+    <div class="row">
+      <div class="dish-thumb">${d.icon}</div>
+      <div class="grow">
+        <div class="name">${d.name}</div>
+        <div class="meta">${d.mealTime} · ${d.type} · 成本 ${money(d.cost)} · ${d.qty} 份</div>
+      </div>
+      <span class="tag ${dishTagCls(d)}">${dishTagText(d)}</span>
+      <span class="chev">›</span>
+    </div>
+  </div>`;
+}
+
+/* ============ 渲染 ============ */
+function render() {
+  closeSheet();
+  const page = state.sub || state.tab;
+  const [title] = TITLES[page];
+  const rightAction = page === 'subs'
+    ? `<button class="right" style="background:none;border:none;color:var(--pri)" onclick="addSub()">添加</button>`
+    : page === 'foodlib'
+      ? `<button class="right" style="background:none;border:none;color:var(--pri)" onclick="openFoodImport()">导入</button>`
+      : page === 'canteen'
+        ? `<button class="right" style="background:none;border:none;color:var(--pri)" onclick="openCanteenEdit()">编辑</button>`
+        : page === 'order'
+          ? `<button class="right" style="background:none;border:none;color:var(--pri)" onclick="shareOrder()">分享</button>`
+          : page === 'menu'
+            ? `<button class="right" style="background:none;border:none;color:var(--pri)" onclick="shareMenuWeek()">分享</button>`
+            : '';
+  $('navbar').innerHTML = `
+    ${state.sub ? `<button class="back" onclick="back()">‹</button>` : '<span class="back"></span>'}
+    <div class="title">${title}</div>
+    <div class="right">${rightAction}</div>`;
+  const activeTab = ['orderHub', 'order', 'check'].includes(page) ? 'orderHub' : page;
+  $('tabbar').innerHTML = TABS.map(t => `
+    <button class="${activeTab === t.id ? 'on' : ''}" onclick="go('${t.id}')">
+      <span class="ic">${t.icon}</span>${t.label}
+    </button>`).join('');
+  $('tabbar').style.display = ['home', 'menu', 'orderHub', 'order', 'check', 'me'].includes(page) ? 'flex' : 'none';
+
+  const views = { home: viewHome, menu: viewMenu, orderHub: viewOrderHub, order: viewOrder, me: viewMe, dish: viewDish, ai: viewAi, aiMenu: viewAiMenu, history: viewHistory, menuConfirm: viewMenuConfirm, check: viewCheck, subs: viewSubs, canteen: viewCanteen, foodlib: viewFoodLib, comingSoon: viewComingSoon };
+  $('screen').innerHTML = views[page]();
+  $('screen').scrollTop = 0;
+  if (page === 'order') setTimeout(() => {
+    const el = document.querySelector('.datebar .on');
+    if (el) el.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, 30);
+}
+function go(tab) { state.tab = tab; state.sub = null; render(); }
+function back() {
+  if (state.sub === 'dish' && state.dishFrom) {
+    const from = state.dishFrom;
+    state.dishFrom = null; state.sub = from; render(); return;
+  }
+  state.sub = null; render();
+}
+function openPage(p) { state.sub = p; render(); }
+
+/* ---- 工作台 ---- */
+function viewHome() {
+  const today = ORDER_DATES[0];
+  const c = curCanteen();
+  const nextDays = weekDaysOf(1);
+  const nextMd = nextDays.map(d => pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()));
+  const nextCount = MENUS.filter(m => m.week === 1).reduce((s, m) => s + m.dishIds.length, 0);
+  const nextPreview = menuDishesFor(dkey(nextDays[0])).filter(d => d.meal === state.meal).slice(0, 3);
+  const diffCount = FOODS.filter(f => { const i = checkFoodInfo(f.id); return i.diff != null && Math.abs(i.diff) > 0.05; }).length;
+  return `
+  <div class="hero">
+    <div class="h-top"><span>上膳 · 食堂工作台</span><span>${today.md} ${today.week}</span></div>
+    <h2 class="hero-canteen" onclick="openCanteenSwitch()">${c.name}<span class="switch-pill">切换 ⌄</span></h2>
+    <div class="sub">${c.ent} · ${c.post}</div>
+    <div class="h-foot">
+      <span class="pill">积分 ${state.points} 分</span>
+      <span class="pill">下周菜单 ${nextDays.length} 天 · ${nextCount} 道菜</span>
+    </div>
+  </div>
+  <div class="sec quick">
+    <button onclick="startAi()"><span class="qi" style="background:#E6F2FC">🤖</span>AI 生成菜单</button>
+    <button onclick="openPage('menuConfirm')"><span class="qi" style="background:#F3E8FF">📋</span>菜单确认</button>
+    <button onclick="openPage('dish')"><span class="qi" style="background:#FFF1EC">🍲</span>菜品配置</button>
+    <button onclick="openPage('check')"><span class="qi" style="background:#E8FFEA">✅</span>订货核对</button>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>基础数据</h3></div>
+    <div class="quick" style="grid-template-columns:repeat(3,1fr)">
+      <button onclick="openPage('canteen')"><span class="qi" style="background:#E6F2FC">🏢</span>食堂管理</button>
+      <button onclick="openPage('foodlib')"><span class="qi" style="background:#E8FFEA">🥬</span>食材管理</button>
+      <button onclick="openPage('subs')"><span class="qi" style="background:#F3E8FF">👥</span>食堂人员</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>下周菜单</h3><button class="more" onclick="go('menu')">查看全部 ›</button></div>
+    <div class="card">
+      <div class="muted2" style="margin-bottom:6px">${nextMd[0]} - ${nextMd[6]} · 共 ${nextDays.length} 天 · 每天 6 道</div>
+      ${nextPreview.map(d => `
+        <div class="dish-line" onclick="openDish('${d.id}')">
+          <div class="dish-thumb">${d.icon}</div>
+          <div class="grow"><div style="font-weight:600;font-size:13.5px">${d.name}</div>
+            <div class="muted2">成本 ${money(d.cost)} · ${d.qty} 份</div></div>
+          <span class="tag ${dishTagCls(d)}">${dishTagText(d)}</span>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>今日待办</h3></div>
+    <div class="card" onclick="gotoOrderTomorrow()" style="display:flex;align-items:center;gap:10px">
+      <div class="dish-thumb" style="background:#FFF7E6">📦</div>
+      <div class="grow"><div style="font-weight:600;font-size:13.5px">明日食材待订货</div>
+        <div class="muted2">共 ${FOODS.length} 项 · 预计 ${money(FOODS.reduce((s, f) => s + f.price * f.qty, 0))}</div></div>
+      <span class="chip on" style="height:26px">去订货</span>
+    </div>
+    <div class="card" onclick="openPage('check')" style="display:flex;align-items:center;gap:10px">
+      <div class="dish-thumb" style="background:#E8FFEA">✅</div>
+      <div class="grow"><div style="font-weight:600;font-size:13.5px">今日到货核对</div>
+        <div class="muted2">${state.checked ? '已核对完成' : FOODS.length + ' 项食材待确认 · 差异 ' + diffCount + ' 项'}</div></div>
+      <span class="chip" style="height:26px">去核对</span>
+    </div>
+  </div>`;
+}
+function gotoOrderTomorrow() { state.orderDate = 1; go('order'); }
+
+/* ---- 食堂切换 ---- */
+function openCanteenSwitch() {
+  openSheet(`
+    <h4>切换食堂</h4>
+    <div class="s-sub">当前账号可管理 ${CANTEENS.length} 个食堂</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px">
+      ${CANTEENS.map((c, i) => `<div class="list-row" onclick="switchCanteen(${i})">
+        <div class="dish-thumb" style="background:${i === state.canteenIdx ? 'var(--pri-soft)' : '#F2F3F5'}">🏢</div>
+        <div class="grow">
+          <div style="font-weight:600">${c.name}</div>
+          <div class="muted2">${c.address}</div>
+          <div class="muted2">${c.types.length} 种餐型 · ${c.status}${c.self ? ' · 自建' : ''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${c.self ? `<button class="btn sm line" style="height:26px;padding:0 9px;color:#D83931;border-color:#FFD6D0" onclick="event.stopPropagation();openCanteenDelete(${i})">删除</button>` : ''}
+          <span class="tag ${i === state.canteenIdx ? 'blue' : 'gray'}">${i === state.canteenIdx ? '当前' : '切换'}</span>
+        </div>
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+}
+function switchCanteen(i) {
+  state.canteenIdx = i;
+  closeSheet(); toast('已切换到「' + curCanteen().name + '」'); render();
+}
+function openCanteenDelete(i) {
+  const c = CANTEENS[i];
+  if (!c) return;
+  if (!c.self) { toast('主食堂不可删除'); return; }
+  openSheet(`
+    <h4>删除「${c.name}」</h4>
+    <div class="s-sub">删除后该食堂的菜单、食材与人员配置将不可用，需重新创建。</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="row"><span class="muted grow">食堂地址</span><span>${c.address}</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted grow">餐型 / 状态</span><span>${c.types.length} 种 · ${c.status}</span></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="doDeleteCanteen(${i})">确认删除</button>
+    </div>`);
+}
+function doDeleteCanteen(i) {
+  const c = CANTEENS[i];
+  if (!c || !c.self) { toast('主食堂不可删除'); return; }
+  if (CANTEENS.length <= 1) { toast('至少保留一个食堂'); return; }
+  CANTEENS.splice(i, 1);
+  if (state.canteenIdx > i) state.canteenIdx--;
+  if (state.canteenIdx >= CANTEENS.length) state.canteenIdx = CANTEENS.length - 1;
+  closeSheet(); toast('已删除「' + c.name + '」'); render();
+}
+
+/* ---- 菜单日历 ---- */
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dkey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function dparse(key) { const [y, m, dd] = key.split('-').map(Number); return new Date(y, m - 1, dd); }
+function weekStartOf(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+function weekDaysOf(offset) {
+  const s = weekStartOf(new Date());
+  s.setDate(s.getDate() + offset * 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(s); d.setDate(s.getDate() + i); return d;
+  });
+}
+function dayLabel(key) {
+  const diff = Math.round((dparse(key) - dparse(dkey(new Date()))) / 86400000);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  if (diff === -1) return '昨天';
+  const d = dparse(key);
+  return '周' + '日一二三四五六'[d.getDay()] + ' ' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate());
+}
+function menuDishesFor(key) {
+  const diff = Math.round((dparse(key) - dparse(dkey(new Date()))) / 86400000);
+  const off = ((diff % DISHES.length) + DISHES.length) % DISHES.length;
+  return DISHES.slice(off).concat(DISHES.slice(0, off));
+}
+function pickDateIn(dates, key) {
+  if (dates.has(key)) {
+    if (dates.size === 1) { toast('至少保留一天'); return false; }
+    dates.delete(key);
+  } else {
+    const wk = dkey(weekStartOf(dparse(key)));
+    const cross = Array.from(dates).some(k => dkey(weekStartOf(dparse(k))) !== wk);
+    if (cross) { dates.clear(); toast('已切换周，按新的一周重新选择'); }
+    dates.add(key);
+  }
+  return true;
+}
+function quickDates(dates, kind) {
+  const off = kind === 'nextWeek' ? 1 : kind === 'lastWeek' ? -1 : 0;
+  dates.clear();
+  weekDaysOf(off).forEach(d => dates.add(dkey(d)));
+  return off;
+}
+function pickMenuDate(key) { if (pickDateIn(state.menuDates, key)) render(); }
+function pickHisDate(key) { if (pickDateIn(state.hisDates, key)) render(); }
+function calWeek(delta) { state.calOffset += delta; render(); }
+function hisCalWeek(delta) { state.hisCalOffset += delta; render(); }
+function quickMenuDate(kind) { state.calOffset = quickDates(state.menuDates, kind); render(); }
+function quickHisDate(kind) { state.hisCalOffset = quickDates(state.hisDates, kind); render(); }
+function setMenuMeal(m) { state.menuMeal = m; render(); }
+function setMenuType(t) { state.menuType = t; render(); }
+function setHisMeal(m) { state.hisMeal = m; render(); }
+function setHisType(t) { state.hisType = t; render(); }
+function calHTML(dates, offset, summary, pickFn, weekFn, quickFn, quickOpts) {
+  const days = weekDaysOf(offset);
+  const todayKey = dkey(new Date());
+  const opts = quickOpts || [['thisWeek', '本周'], ['nextWeek', '下周']];
+  const label = offset === 0 ? '本周' : offset === 1 ? '下周' : offset === -1 ? '上周'
+    : `${pad2(days[0].getMonth() + 1)}/${pad2(days[0].getDate())} 起`;
+  const range = `${pad2(days[0].getMonth() + 1)}/${pad2(days[0].getDate())} - ${pad2(days[6].getMonth() + 1)}/${pad2(days[6].getDate())}`;
+  return `
+  <div class="card" style="padding:12px">
+    <div class="cal-head">
+      <button class="cal-nav" onclick="${weekFn}(-1)">‹</button>
+      <div class="grow" style="text-align:center">
+        <div style="font-size:13.5px;font-weight:600">${label}
+          <span class="muted2" style="font-weight:400">${range}</span>
+        </div>
+        <div class="muted2">${summary}</div>
+      </div>
+      <button class="cal-nav" onclick="${weekFn}(1)">›</button>
+    </div>
+    <div class="cal-days">
+      ${days.map(d => {
+        const k = dkey(d);
+        return `<button class="cal-day ${dates.has(k) ? 'on' : ''} ${k === todayKey ? 'today' : ''}" onclick="${pickFn}('${k}')">
+          <span class="dw">周${'日一二三四五六'[d.getDay()]}</span>
+          <span class="dd">${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="chips" style="margin-top:10px">
+      ${opts.map(o => {
+        const oOff = o[0] === 'nextWeek' ? 1 : o[0] === 'lastWeek' ? -1 : 0;
+        return `<button class="chip ${oOff === offset ? 'on' : ''}" onclick="${quickFn}('${o[0]}')">${o[1]}</button>`;
+      }).join('')}
+    </div>
+    <div class="cal-hint">默认展示整周；可点选单日查看，不能跨周</div>
+  </div>`;
+}
+
+function viewMenu() {
+  const selDays = Array.from(state.menuDates).sort();
+  const filterDish = d => d.meal === state.meal
+    && (state.menuMeal === '全部' || d.mealTime === state.menuMeal)
+    && (state.menuType === '全部' || d.type === state.menuType);
+  const totalDishes = selDays.reduce((s, k) => s + menuDishesFor(k).filter(filterDish).length, 0);
+  return `
+  <div class="row" style="margin:4px 0 10px">
+    <div class="seg grow">
+      ${['零点餐', '自助餐'].map(m => `<button class="${state.meal === m ? 'on' : ''}" onclick="setMeal('${m}')">${m}</button>`).join('')}
+    </div>
+    <button class="chip" style="margin-left:8px" onclick="openPage('history')">历史 ›</button>
+  </div>
+  ${calHTML(state.menuDates, state.calOffset, `已选 ${selDays.length} 天 · ${totalDishes} 道菜`, 'pickMenuDate', 'calWeek', 'quickMenuDate')}
+  <div class="sec">
+    <div class="filter-lb">餐次</div>
+    <div class="chips">
+      ${['全部', ...MEAL_TIMES].map(m => `<button class="chip ${state.menuMeal === m ? 'on' : ''}" onclick="setMenuMeal('${m}')">${m}</button>`).join('')}
+    </div>
+    <div class="filter-lb">菜品类型</div>
+    <div class="chips">
+      ${['全部', ...DT_TYPES].map(t => `<button class="chip ${state.menuType === t ? 'on' : ''}" onclick="setMenuType('${t}')">${t}</button>`).join('')}
+    </div>
+  </div>
+  <div class="muted2" style="margin:2px 2px 0">点击菜品卡片进入食材配置 · 状态：已配置 / 未配置 / 配置异常</div>
+  ${selDays.map(k => {
+    const list = menuDishesFor(k).filter(filterDish);
+    return `<div class="sec">
+      <div class="sec-title"><h3>${dayLabel(k)}</h3><span class="muted2">${list.length} 道</span></div>
+      ${list.length ? `<div class="dish-list">${list.map(d => menuDishCard(d)).join('')}</div>`
+        : '<div class="card"><div class="empty">当日暂无符合筛选的菜品</div></div>'}
+    </div>`;
+  }).join('')}
+  <div style="height:64px"></div>
+  <button class="fab" onclick="startAi()">🤖 AI 生成菜单</button>`;
+}
+
+/* ---- 菜单确认 ---- */
+function setCf(field, val) { state[field] = val; render(); }
+function cfDishOk(d) {
+  return (state.cfMeal === '全部' || d.mealTime === state.cfMeal)
+    && (state.cfType === '全部' || d.type === state.cfType);
+}
+function weekMenus(week) { return MENUS.filter(m => m.week === week); }
+function curWeekMenus() { return weekMenus(state.cfWeek); }
+function weekName(week) { return week === 1 ? '下周' : week === -1 ? '上周' : '本周'; }
+function setCfWeek(w) { state.cfWeek = w; state.cfDate = '全部'; render(); }
+function shareWeekMenu() {
+  const list = curWeekMenus();
+  const total = list.reduce((s, m) => s + m.dishIds.length, 0);
+  const allOk = list.length > 0 && list.every(m => m.status === '已确认');
+  const first = list[0], last = list[list.length - 1];
+  openShareSheet(weekName(state.cfWeek) + '菜单 · ' + (first ? first.md : '') + ' - ' + (last ? last.md : ''),
+    list.length + ' 天 · ' + total + ' 道菜 · ' + (allOk ? '已确认' : '待确认'), 'week-menu');
+}
+function viewMenuConfirm() {
+  const weekList = curWeekMenus();
+  const total = weekList.reduce((s, m) => s + m.dishIds.length, 0);
+  const allOk = weekList.length > 0 && weekList.every(m => m.status === '已确认');
+  const confirmedAt = allOk && weekList[0].confirmedAt ? weekList[0].confirmedAt : '';
+  const first = weekList[0], last = weekList[weekList.length - 1];
+  const days = state.cfDate === '全部' ? weekList : weekList.filter(m => m.date === state.cfDate);
+  const shownTotal = days.reduce((s, m) => s + m.dishIds.filter(id => {
+    const d = DISHES.find(x => x.id === id); return d ? cfDishOk(d) : false;
+  }).length, 0);
+  return `
+  <div class="chips" style="margin:2px 0 10px">
+    ${[0, 1].map(w => `<button class="chip ${state.cfWeek === w ? 'on' : ''}" onclick="setCfWeek(${w})">${weekName(w)}</button>`).join('')}
+    <span class="muted2" style="margin-left:auto;align-self:center">${weekName(state.cfWeek)} · ${weekList.length} 天</span>
+  </div>
+  <div class="card">
+    <div class="row" style="gap:10px">
+      <div class="dish-thumb" style="width:44px;height:44px;background:#FFF7E6;font-size:20px">📋</div>
+      <div class="grow">
+        <div style="font-weight:600">${weekName(state.cfWeek)}菜单确认</div>
+        <div class="muted2">${first ? first.md : ''} - ${last ? last.md : ''} · ${weekList.length} 天 · ${total} 道菜</div>
+      </div>
+      <span class="tag ${allOk ? 'green' : 'warn'}">${allOk ? '已确认' : '待确认'}</span>
+    </div>
+    ${confirmedAt ? `<div class="muted2" style="margin-top:8px">确认时间 ${confirmedAt}</div>` : ''}
+    <div class="divider"></div>
+    <div style="display:flex;gap:10px">
+      ${allOk
+        ? `<button class="btn" onclick="generateDailyOrders()">生成每天订货单</button>`
+        : `<button class="btn" onclick="confirmWeekMenus()">确认整周菜单</button>`}
+      <button class="btn line" style="padding:0 14px;white-space:nowrap" onclick="shareWeekMenu()">分享整周</button>
+    </div>
+    <div class="muted2" style="margin-top:8px;text-align:center">${allOk
+      ? '整周菜单已确认，可一次生成每天的订货单'
+      : '整周确认一次即可，无需每天确认；修改菜品后需重新确认'}</div>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="filter-lb" style="margin-top:0">日期</div>
+      <div class="chips">
+        <button class="chip ${state.cfDate === '全部' ? 'on' : ''}" onclick="setCf('cfDate','全部')">全部</button>
+        ${weekList.map(m => `<button class="chip ${state.cfDate === m.date ? 'on' : ''}" onclick="setCf('cfDate','${m.date}')">${dayLabel(m.date)}</button>`).join('')}
+      </div>
+      <div class="filter-lb">餐次</div>
+      <div class="chips">
+        ${['全部', ...MEAL_TIMES].map(t => `<button class="chip ${state.cfMeal === t ? 'on' : ''}" onclick="setCf('cfMeal','${t}')">${t}</button>`).join('')}
+      </div>
+      <div class="filter-lb">菜品类型</div>
+      <div class="chips">
+        ${['全部', ...DT_TYPES].map(t => `<button class="chip ${state.cfType === t ? 'on' : ''}" onclick="setCf('cfType','${t}')">${t}</button>`).join('')}
+      </div>
+      <div class="muted2" style="margin-top:10px">当前筛选 ${days.length} 天 · ${shownTotal} 道菜</div>
+    </div>
+  </div>
+  ${days.length ? days.map(m => {
+    const dishes = m.dishIds.map(id => DISHES.find(d => d.id === id)).filter(d => d ? cfDishOk(d) : false);
+    const lbl = dayLabel(m.date);
+    const dateExtra = ['今天', '明天', '昨天'].includes(lbl) ? `<span class="muted2" style="font-weight:400">${m.md}</span>` : '';
+    return `<div class="sec">
+      <div class="sec-title"><h3>${lbl} ${dateExtra}</h3>
+        <span class="muted2">${dishes.length} 道</span>
+      </div>
+      <div class="card">
+        ${dishes.length ? dishes.map(d => `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">
+          <div class="dish-thumb">${d.icon}</div>
+          <div class="grow" onclick="openDish('${d.id}','menuConfirm')" style="cursor:pointer">
+            <div style="font-weight:600;font-size:13.5px">${d.name} <span class="tag ${dishTagCls(d)}" style="margin-left:4px">${dishTagText(d)}</span></div>
+            <div class="muted2">${d.mealTime} · ${d.type} · ${money(d.cost)}/份 · ${d.qty} 份</div>
+          </div>
+          <button class="btn sm line" onclick="openDish('${d.id}','menuConfirm')">配置</button>
+          <button class="btn sm line" style="color:#D83931;border-color:#FFD6D0" onclick="openMenuDishDelete('${m.date}','${d.id}')">删除</button>
+        </div>`).join('') : '<div class="empty">当日暂无符合筛选的菜品</div>'}
+        <div class="row" style="margin-top:10px;gap:8px">
+          <button class="btn line" onclick="openMenuAddDish('${m.date}')">＋ 添加菜品</button>
+          <button class="btn line" style="padding:0 14px;white-space:nowrap" onclick="shareMenu('${m.date}')">分享当日</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty">暂无菜单，请先在 AI 生成菜单中应用</div>'}`;
+}
+function confirmWeekMenus() {
+  const list = curWeekMenus();
+  const empty = list.find(m => !m.dishIds.length);
+  if (empty) { toast(dayLabel(empty.date) + ' 暂无菜品，请先添加'); return; }
+  const bad = [];
+  list.forEach(m => m.dishIds.forEach(id => {
+    const d = DISHES.find(x => x.id === id);
+    if (d && d.state !== '已配置' && !bad.includes(d.name)) bad.push(d.name);
+  }));
+  if (bad.length) {
+    toast('还有 ' + bad.length + ' 道菜未完成配置（' + bad.slice(0, 3).join('、') + (bad.length > 3 ? ' 等' : '') + '），请先配置后再确认');
+    return;
+  }
+  const n = new Date();
+  const ts = n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate())
+    + ' ' + pad2(n.getHours()) + ':' + pad2(n.getMinutes());
+  list.forEach(m => { m.status = '已确认'; m.confirmedAt = ts; });
+  toast(weekName(state.cfWeek) + '菜单已确认，可生成每天订货单'); render();
+}
+function generateDailyOrders() {
+  const list = curWeekMenus().filter(m => m.date >= dkey(new Date()));
+  openSheet(`
+    <h4>${weekName(state.cfWeek)}订货单已生成</h4>
+    <div class="s-sub">共 ${list.length} 天 · 点击查看对应日期的订货确认</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px;max-height:360px;overflow:auto">
+      ${list.map(m => `<div class="list-row" onclick="viewDailyOrder('${m.date}')">
+        <div class="dish-thumb" style="background:#E8FFEA">🧾</div>
+        <div class="grow"><div style="font-weight:600">${dayLabel(m.date)} · ${m.md}</div>
+          <div class="muted2">${m.dishIds.length} 道菜 · 已生成订货单草稿</div></div>
+        <span class="chev">›</span>
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">完成</button></div>`);
+}
+function viewDailyOrder(date) {
+  const idx = ORDER_DATES.findIndex(x => x.key === date);
+  state.orderDate = idx >= 0 ? idx : 0;
+  state.tab = 'orderHub'; state.sub = 'order';
+  closeSheet(); toast('已打开「' + (idx >= 0 ? ORDER_DATES[idx].md : '') + '」订货单'); render();
+}
+function openMenuAddDish(date) {
+  const m = MENUS.find(x => x.date === date);
+  if (!m) return;
+  const avail = DISHES.filter(d => !m.dishIds.includes(d.id));
+  openSheet(`
+    <h4>添加菜品</h4>
+    <div class="s-sub">${dayLabel(date)} · 当前 ${m.dishIds.length} 道</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px;max-height:360px;overflow:auto">
+      ${avail.length ? avail.map(d => `<div class="list-row" onclick="addMenuDish('${date}','${d.id}')">
+        <div class="dish-thumb">${d.icon}</div>
+        <div class="grow"><div style="font-weight:600">${d.name}</div><div class="muted2">${d.mealTime} · ${d.type} · ${money(d.cost)}/份</div></div>
+        <span class="tag blue">添加</span>
+      </div>`).join('') : '<div class="empty">全部菜品已加入该菜单</div>'}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+}
+function markMenuEdited(m) {
+  if (m.status === '已确认') {
+    m.status = '待确认'; m.confirmedAt = '';
+    return true;
+  }
+  return false;
+}
+function addMenuDish(date, id) {
+  const m = MENUS.find(x => x.date === date);
+  if (m && !m.dishIds.includes(id)) {
+    m.dishIds.push(id);
+    const re = markMenuEdited(m);
+    closeSheet(); toast(re ? '已添加，需重新确认菜单' : '已添加菜品'); render();
+  }
+}
+function openMenuDishDelete(date, id) {
+  const d = DISHES.find(x => x.id === id);
+  if (!d) return;
+  openSheet(`
+    <h4>删除「${d.name}」</h4>
+    <div class="s-sub">${dayLabel(date)} 菜单 · 删除后需重新确认</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="doRemoveMenuDish('${date}','${id}')">确定删除</button>
+    </div>`);
+}
+function doRemoveMenuDish(date, id) {
+  const m = MENUS.find(x => x.date === date);
+  if (m) {
+    m.dishIds = m.dishIds.filter(x => x !== id);
+    markMenuEdited(m);
+  }
+  closeSheet(); toast('已从菜单中删除'); render();
+}
+function applyAiMenu() {
+  const ids = state.aiMenuDishes.length ? state.aiMenuDishes : aiResultDishes().map(d => d.id);
+  const list = ids.map(id => DISHES.find(d => d.id === id)).filter(Boolean);
+  if (!list.length) { toast('当前筛选下没有可应用的菜品'); return; }
+  const dates = (state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort()).slice(0, 7);
+  dates.forEach(k => {
+    const dt = dparse(k);
+    let m = MENUS.find(x => x.date === k);
+    if (!m) {
+      m = { date: k, md: pad2(dt.getMonth() + 1) + '/' + pad2(dt.getDate()), status: '待确认', confirmedAt: '', dishIds: [] };
+      MENUS.push(m);
+    }
+    m.dishIds = list.map(d => d.id);
+    m.status = '待确认'; m.confirmedAt = '';
+  });
+  MENUS.sort((a, b) => a.date < b.date ? -1 : 1);
+  state.sub = 'menuConfirm'; render();
+  toast('菜单已应用，' + dates.length + ' 天待确认');
+}
+
+/* ---- 菜品配置 ---- */
+function viewDish() {
+  const d = state.dish || DISHES[0];
+  state.dish = d;
+  const total = d.ing.reduce((s, i) => s + i[2], 0);
+  const nu = DISH_NUTRI[d.id] || { kcal: 0, p: 0, fat: 0, carb: 0, fiber: 0, na: 0 };
+  const sellRate = 0.38;
+  const suggest = Math.max(10, Math.round(d.qty * sellRate / 10) * 10);
+  const diff = d.qty - suggest;
+  const warnTxt = diff > 0
+    ? `近 7 天该菜品下单率偏低（38%），建议份数下调至 ${suggest} 份，可减少约 ${money(diff * d.cost)} 损耗。`
+    : diff < 0
+      ? `近 7 天该菜品下单率偏低（38%），当前 ${d.qty} 份已低于建议 ${suggest} 份，可适当补足备货。`
+      : `近 7 天该菜品下单率平稳（38%），当前 ${d.qty} 份备货合理。`;
+  const nv = k => (k === 'kcal' || k === 'na') ? Math.round(nu[k]) : nu[k].toFixed(1);
+  const whole = k => (k === 'kcal' || k === 'na') ? Math.round(nu[k] * d.qty) : (nu[k] * d.qty).toFixed(1);
+  return `
+  <div class="card">
+    <div class="row">
+      <div class="dish-thumb" style="width:52px;height:52px;font-size:24px">${d.icon}</div>
+      <div class="grow">
+        <div style="font-size:17px;font-weight:600">${d.name}</div>
+        <div class="muted2">${d.meal} · 成本 ${money(d.cost)} · 单份</div>
+      </div>
+      <span class="tag ${dishTagCls(d)}">${dishTagText(d)}</span>
+    </div>
+    <div class="divider"></div>
+    <div class="row">
+      <span class="grow muted">供应份数</span>
+      <div class="stepper">
+        <button onclick="qtyChange('${d.id}',-10)">−</button><span>${d.qty}</span><button onclick="qtyChange('${d.id}',10)">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>食材配置</h3><span class="muted2">${d.ing.length} 项</span></div>
+    <div class="card">
+      ${d.ing.map((i, idx) => `
+        <div class="row" style="padding:9px 0">
+          <div class="grow"><div style="font-size:13.5px">${i[0]}</div><div class="muted2">用量 ${i[1]}</div></div>
+          <span class="price" style="font-size:13px">${money(i[2])}</span>
+          <button class="btn sm line" style="height:26px;padding:0 8px" onclick="openIngEdit(${idx})">编辑</button>
+          <button class="btn sm line" style="height:26px;padding:0 8px;color:#D83931;border-color:#FFD6D0" onclick="openIngDelete(${idx})">删除</button>
+        </div>`).join('')}
+      <button class="btn line" style="margin-top:8px" onclick="openIngAdd()">＋ 添加食材</button>
+      <div class="divider"></div>
+      <div class="row"><span class="grow" style="font-weight:600">单份成本合计</span><span class="price" style="font-size:16px">${money(total)}</span></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>营养成分</h3><span class="muted2">每份 · 参考 PC 营养值</span></div>
+    <div class="card">
+      <div class="nutri-grid">
+        ${[['kcal', '热量', 'kcal'], ['p', '蛋白质', 'g'], ['fat', '脂肪', 'g'], ['carb', '碳水', 'g'], ['fiber', '膳食纤维', 'g'], ['na', '钠', 'mg']].map(([k, name, unit]) => `
+          <div class="ni"><b>${nv(k)}</b><span>${name}（${unit}）</span></div>`).join('')}
+      </div>
+      <div class="divider"></div>
+      <div class="muted2">整道菜 ${d.qty} 份：热量 ${whole('kcal')} kcal · 蛋白质 ${whole('p')} g · 脂肪 ${whole('fat')} g · 碳水 ${whole('carb')} g</div>
+      <div class="muted2" style="margin-top:3px">数据参考《中国食物成分表》按食材用量折算，随份数自动汇总</div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>菜品 AI 预警</h3></div>
+    <div class="card" style="background:#FFF7E6;border:1px solid #FFE4A8">
+      <div style="font-size:12.5px;color:#8A5A00">${warnTxt}</div>
+    </div>
+  </div>
+  <div class="sec" style="display:flex;gap:10px">
+    <button class="btn line" onclick="toast('已保存为草稿')">保存草稿</button>
+    <button class="btn" onclick="confirmDish('${d.id}')">保存配置</button>
+  </div>`;
+}
+
+/* ---- AI 生成 ---- */
+function aiResultDishes() {
+  return DISHES.filter(d => d.meal === state.meal
+    && (state.rMeal === '全部' || d.mealTime === state.rMeal)
+    && (state.rType === '全部' || d.type === state.rType));
+}
+function viewAi() {
+  const weekDays = weekDaysOf(state.cfgWeek).map(d => ({ key: dkey(d), md: pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) }));
+  return `
+  <div class="card" style="background:linear-gradient(135deg,#E6F2FC,#F3E8FF);border:none">
+    <div style="font-size:15px;font-weight:600">AI 智能菜单生成</div>
+    <div class="muted" style="margin-top:4px">餐型 / 周期 / 菜品类型重复性设置 → 生成结构化菜单</div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>餐型</h3></div>
+    <div class="chips">
+      ${['零点餐', '自助餐'].map(m => `<button class="chip ${state.meal === m ? 'on' : ''}" onclick="setMeal('${m}')">${m}</button>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>生成天数</h3></div>
+    <div class="chips">
+      ${[1, 3, 7].map(n => `<button class="chip ${state.aiDays === n ? 'on' : ''}" onclick="setDays(${n})">${n} 天</button>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>选择配置 | 选择时间</h3><span class="muted2">周期内最多 7 天</span></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <div class="seg grow" style="max-width:150px">
+          ${[0, 1].map(w => `<button class="${state.cfgWeek === w ? 'on' : ''}" onclick="setCfgWeek(${w})">${weekName(w)}</button>`).join('')}
+        </div>
+        <span class="tag blue">${weekDays[0].md} ~ ${weekDays[6].md}</span>
+      </div>
+      <div class="chips" style="gap:6px">
+        ${weekDays.map(d => `<button class="chip ${state.cfgDates.has(d.key) ? 'on' : ''}" onclick="toggleCfgDate('${d.key}')" style="height:28px;padding:0 9px;font-size:11.5px">${d.md}</button>`).join('')}
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="muted2 grow">已选 ${state.cfgDates.size} 天 · 决定生成菜单列数</span>
+        <button class="btn sm line" onclick="cfgAllDates(true)">全部</button>
+        <button class="btn sm line" onclick="cfgAllDates(false)">清空</button>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>菜品类型重复性设置</h3></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <span class="muted grow">每天不重复间隔</span>
+        <div class="stepper"><button onclick="setIntervalDays(-1)">−</button><span>${state.interval}</span><button onclick="setIntervalDays(1)">+</button></div>
+        <span class="muted2">天</span>
+      </div>
+      <div class="muted2" style="margin-bottom:6px">每天菜品类型（未选默认不限餐）</div>
+      <div class="chips" style="gap:6px">
+        ${DT_TYPES.map(t => `<button class="chip ${state.dtTypes.has(t) ? 'on' : ''}" onclick="toggleDtType('${t}')" style="height:28px;padding:0 9px;font-size:11.5px">${state.dtTypes.has(t) ? '✓ ' : ''}${t}</button>`).join('')}
+      </div>
+      <div class="divider"></div>
+      <div class="row" style="margin-bottom:9px">
+        <span class="muted grow">对比菜单</span>
+        <select style="height:30px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;padding:0 6px;background:#fff">
+          <option>不参照</option><option>中轻总部食堂上周菜单</option>
+        </select>
+      </div>
+      <div class="row">
+        <span class="muted grow">整体餐次重复度</span>
+        <div class="stepper"><button onclick="setRepeat(-5)">−</button><span>${state.repeat}%</span><button onclick="setRepeat(5)">+</button></div>
+      </div>
+      <div class="divider"></div>
+      <div class="muted2" style="margin-bottom:6px">配置餐次（数量与食材配额按餐次分别设置）</div>
+      <div class="chips" style="gap:6px;margin-bottom:10px">
+        ${MEAL_TIMES.map(m => `<button class="chip ${state.cfgMeal === m ? 'on' : ''}" onclick="setCfgMeal('${m}')" style="height:28px;padding:0 10px;font-size:11.5px">${m}</button>`).join('')}
+      </div>
+      <div class="muted2" style="margin-bottom:2px">${state.cfgMeal}菜品类型数量配置</div>
+      ${DT_TYPES.filter(t => state.dtTypes.has(t)).map(t => `
+        <div class="row" style="padding:5px 0">
+          <span class="grow" style="font-size:13px">${t}<span class="muted2" style="margin-left:6px">${DT_DEPT[t]}</span></span>
+          <div class="stepper sm"><button onclick="typeQty('${t}',-1)">−</button><span>${state.qtyMeal[state.cfgMeal][t] || 0}</span><button onclick="typeQty('${t}',1)">+</button></div>
+          <button class="chip ${state.fixedMeal[state.cfgMeal].has(t) ? 'on' : ''}" onclick="toggleFixed('${t}')" style="height:24px;margin-left:8px;padding:0 8px;font-size:11px">固定菜</button>
+        </div>`).join('')}
+      <div class="divider"></div>
+      <div class="muted2" style="margin-bottom:2px">${state.cfgMeal}食材配额（可编辑 · 斤）</div>
+      ${quotaNames(state.cfgMeal).map(n => `
+        <div class="row" style="padding:5px 0">
+          <span class="grow" style="font-size:13px">${n}</span>
+          <div class="stepper sm"><button onclick="quotaQty('${n}',-1)">−</button><span>${state.quotaMeal[state.cfgMeal][n] || 0}</span><button onclick="quotaQty('${n}',1)">+</button></div>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <button class="btn" onclick="runAi()">🤖 生成菜单（消耗 10 积分）</button>
+    <div class="muted2" style="text-align:center;margin-top:8px">当前积分 ${state.points} 分</div>
+  </div>
+  ${state.aiDone ? `
+  <div class="sec">
+    <div class="card" onclick="openPage('aiMenu')" style="display:flex;align-items:center;gap:10px">
+      <div class="dish-thumb" style="background:#E8FFEA">✅</div>
+      <div class="grow"><div style="font-weight:600">已生成菜单 · ${state.aiMenuDishes.length} 道菜</div>
+        <div class="muted2">点击进入生成菜单页面，可增删菜品与编辑食材</div></div>
+      <span class="chev">›</span>
+    </div>
+  </div>` : ''}`;
+}
+
+/* ---- AI 生成菜单结果 ---- */
+function setAi(field, val) { state[field] = val; render(); }
+function viewAiMenu() {
+  const all = state.aiMenuDishes.map(id => DISHES.find(d => d.id === id)).filter(Boolean);
+  const dates = state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort();
+  const curDate = (state.aiDate !== '全部' && dates.indexOf(state.aiDate) >= 0) ? state.aiDate : '全部';
+  const dishes = all.filter(d => (state.aiMeal === '全部' || d.mealTime === state.aiMeal)
+    && (state.aiType === '全部' || d.type === state.aiType));
+  const dateLabel = dates.length ? dates.map(k => dayLabel(k)).join('、') : '未选择日期';
+  const scope = curDate === '全部' ? '全部日期' : dayLabel(curDate);
+  return `
+  <div class="card" style="background:linear-gradient(135deg,#E6F2FC,#F3E8FF);border:none">
+    <div class="row" style="gap:8px">
+      <div style="font-size:15px;font-weight:600">AI 生成菜单 · ${state.meal}</div>
+      <span class="tag blue">${dates.length} 天</span>
+      <span class="grow"></span>
+      <button class="btn sm ghost" onclick="shareAiMenu()">分享整个菜单</button>
+    </div>
+    <div class="muted" style="margin-top:4px">${dateLabel}</div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <span class="tag green">已配置 ${dishes.filter(d => d.state === '已配置').length}</span>
+      <span class="tag blue">未配置 ${dishes.filter(d => d.state === '未配置').length}</span>
+      <span class="tag red">配置异常 ${dishes.filter(d => d.state === '配置异常').length}</span>
+    </div>
+    <div class="muted2" style="margin-top:8px">整份菜单同步应用于所选 ${dates.length} 天</div>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="filter-lb" style="margin-top:0">日期</div>
+      <div class="chips">
+        <button class="chip ${curDate === '全部' ? 'on' : ''}" onclick="setAi('aiDate','全部')">全部</button>
+        ${dates.map(k => `<button class="chip ${curDate === k ? 'on' : ''}" onclick="setAi('aiDate','${k}')">${dayLabel(k)}</button>`).join('')}
+      </div>
+      <div class="filter-lb">餐次</div>
+      <div class="chips">
+        ${['全部', ...MEAL_TIMES].map(t => `<button class="chip ${state.aiMeal === t ? 'on' : ''}" onclick="setAi('aiMeal','${t}')">${t}</button>`).join('')}
+      </div>
+      <div class="filter-lb">菜品类型</div>
+      <div class="chips">
+        ${['全部', ...DT_TYPES].map(t => `<button class="chip ${state.aiType === t ? 'on' : ''}" onclick="setAi('aiType','${t}')">${t}</button>`).join('')}
+      </div>
+      <div class="muted2" style="margin-top:10px">${scope} · ${dishes.length} 道菜</div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>菜品清单</h3><span class="muted2">${scope} · ${dishes.length} 道</span></div>
+    <div class="dish-list">
+      ${dishes.length ? dishes.map(d => `<div class="card">
+        <div class="row" onclick="openDish('${d.id}','aiMenu')" style="cursor:pointer">
+          <div class="dish-thumb">${d.icon}</div>
+          <div class="grow">
+            <div class="name">${d.name}</div>
+            <div class="meta">${d.mealTime} · ${d.type} · 成本 ${money(d.cost)} · ${d.ing.length} 项食材</div>
+          </div>
+          <span class="tag ${dishTagCls(d)}">${dishTagText(d)}</span>
+          <span class="chev">›</span>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <span class="muted2 grow">点击菜品可编辑食材</span>
+          <button class="btn sm line" onclick="openDish('${d.id}','aiMenu')">配置</button>
+          <button class="btn sm line" style="color:#D83931;border-color:#FFD6D0" onclick="openAiMenuDishDelete('${d.id}')">删除</button>
+        </div>
+      </div>`).join('') : '<div class="card"><div class="empty">暂无符合筛选的菜品，请调整筛选或添加菜品</div></div>'}
+    </div>
+    <button class="btn line" style="margin-top:10px" onclick="openAiMenuAddDish()">＋ 添加菜品</button>
+  </div>
+  <div class="sec" style="display:flex;gap:10px">
+    <button class="btn line" onclick="shareAiMenu()">分享整个菜单</button>
+    <button class="btn" onclick="applyAiMenu()">✅ 菜单应用</button>
+  </div>
+  <div style="height:10px"></div>`;
+}
+function openAiMenuAddDish() {
+  const avail = DISHES.filter(d => d.meal === state.meal && !state.aiMenuDishes.includes(d.id));
+  openSheet(`
+    <h4>添加菜品</h4>
+    <div class="s-sub">${state.meal} · 当前 ${state.aiMenuDishes.length} 道</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px;max-height:360px;overflow:auto">
+      ${avail.length ? avail.map(d => `<div class="list-row" onclick="addAiMenuDish('${d.id}')">
+        <div class="dish-thumb">${d.icon}</div>
+        <div class="grow"><div style="font-weight:600">${d.name}</div>
+          <div class="muted2">${d.mealTime} · ${d.type} · 成本 ${money(d.cost)}</div></div>
+        <span class="tag blue">添加</span>
+      </div>`).join('') : '<div class="empty">该餐型下的菜品都已加入</div>'}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+}
+function addAiMenuDish(id) {
+  if (!state.aiMenuDishes.includes(id)) state.aiMenuDishes.push(id);
+  closeSheet(); toast('已添加菜品'); render();
+}
+function openAiMenuDishDelete(id) {
+  const d = DISHES.find(x => x.id === id);
+  if (!d) return;
+  openSheet(`
+    <h4>删除「${d.name}」</h4>
+    <div class="s-sub">仅从本次生成菜单中移除，菜品库数据不受影响</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="doAiMenuDishDelete('${id}')">确定删除</button>
+    </div>`);
+}
+function doAiMenuDishDelete(id) {
+  state.aiMenuDishes = state.aiMenuDishes.filter(x => x !== id);
+  closeSheet(); toast('已从生成菜单中删除'); render();
+}
+
+/* ---- 订货管理 ---- */
+function viewOrderHub() {
+  return `
+  <div class="card" onclick="openPage('order')" style="display:flex;align-items:center;gap:12px">
+    <div class="dish-thumb" style="width:46px;height:46px;background:#E6F2FC;font-size:21px">📦</div>
+    <div class="grow"><div style="font-size:15px;font-weight:600">订货确认</div>
+      <div class="muted2" style="margin-top:2px">按日期确认食堂食材订货单，支持分享给供应商</div></div>
+    <span class="chev">›</span>
+  </div>
+  <div class="card" onclick="openPage('check')" style="display:flex;align-items:center;gap:12px">
+    <div class="dish-thumb" style="width:46px;height:46px;background:#E8FFEA;font-size:21px">✅</div>
+    <div class="grow"><div style="font-size:15px;font-weight:600">订货核对</div>
+      <div class="muted2" style="margin-top:2px">到货数量核对，差异可直接提交供应商</div></div>
+    <span class="chev">›</span>
+  </div>`;
+}
+
+/* ---- 历史菜单 / 菜单样本 ---- */
+function viewHistory() {
+  const sample = state.hisTab === 'sample';
+  const qtyOpts = ['全部', '60道以内', '100道以内', '100道以上'];
+  const mealOpts = ['全部', '零点', '自助'];
+  const seasonOpts = ['全部', '春', '夏', '秋', '冬'];
+  const list = MENU_SAMPLES.filter(s =>
+    (state.sampQty === '全部' || s.qty === state.sampQty) &&
+    (state.sampMeal === '全部' || s.meal === state.sampMeal) &&
+    (state.sampSeason === '全部' || s.season === state.sampSeason));
+  const selDays = Array.from(state.hisDates).sort();
+  const filterDish = d => (state.hisMeal === '全部' || d.mealTime === state.hisMeal)
+    && (state.hisType === '全部' || d.type === state.hisType);
+  const total = selDays.reduce((s, k) => s + menuDishesFor(k).filter(filterDish).length, 0);
+
+  return `
+  <div class="sec">
+    <div class="chips" style="gap:8px">
+      <button class="chip ${!sample ? 'on' : ''}" onclick="setHisTab('history')">历史菜单</button>
+      <button class="chip ${sample ? 'on' : ''}" onclick="setHisTab('sample')">菜单样本</button>
+    </div>
+  </div>
+  ${sample ? `
+  <div class="sec">
+    <div class="card">
+      <div class="muted2" style="margin-bottom:6px">菜品数量分类</div>
+      <div class="chips" style="gap:6px">${qtyOpts.map(o => `<button class="chip ${state.sampQty === o ? 'on' : ''}" onclick="setSamp('Qty','${o}')">${o}</button>`).join('')}</div>
+      <div class="muted2" style="margin:10px 0 6px">餐型</div>
+      <div class="chips" style="gap:6px">${mealOpts.map(o => `<button class="chip ${state.sampMeal === o ? 'on' : ''}" onclick="setSamp('Meal','${o}')">${o}</button>`).join('')}</div>
+      <div class="muted2" style="margin:10px 0 6px">季节</div>
+      <div class="chips" style="gap:6px">${seasonOpts.map(o => `<button class="chip ${state.sampSeason === o ? 'on' : ''}" onclick="setSamp('Season','${o}')">${o}</button>`).join('')}</div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>菜单样本</h3><span class="muted2">${list.length} / ${MENU_SAMPLES.length}</span></div>
+    <div class="card">
+      ${list.length ? list.map(s => `
+        <div class="row" style="padding:11px 0" onclick="toast('已套用样本：${s.name}')">
+          <div class="dish-thumb" style="background:#E8F3FF">🗂</div>
+          <div class="grow">
+            <div style="font-weight:600;font-size:13.5px">${s.name}</div>
+            <div class="chips" style="gap:4px;margin-top:4px">
+              <span class="tag blue">${s.qty}</span><span class="tag">${s.meal}餐</span><span class="tag">${s.season}季</span>
+            </div>
+            <div class="muted2" style="margin-top:3px">${s.dishes} 道菜 · 覆盖 ${s.covers}</div>
+          </div>
+          <span class="chev">›</span>
+        </div>`).join('') : `<div class="muted2" style="padding:18px 0;text-align:center">暂无符合条件的菜单样本，请调整筛选</div>`}
+    </div>
+  </div>` : `
+  ${calHTML(state.hisDates, state.hisCalOffset, `已选 ${selDays.length} 天 · ${total} 道菜`, 'pickHisDate', 'hisCalWeek', 'quickHisDate', [['lastWeek', '上周'], ['thisWeek', '本周']])}
+  <div class="sec">
+    <div class="filter-lb">餐次</div>
+    <div class="chips">
+      ${['全部', ...MEAL_TIMES].map(m => `<button class="chip ${state.hisMeal === m ? 'on' : ''}" onclick="setHisMeal('${m}')">${m}</button>`).join('')}
+    </div>
+    <div class="filter-lb">菜品类型</div>
+    <div class="chips">
+      ${['全部', ...DT_TYPES].map(t => `<button class="chip ${state.hisType === t ? 'on' : ''}" onclick="setHisType('${t}')">${t}</button>`).join('')}
+    </div>
+  </div>
+  <div class="muted2" style="margin:2px 2px 0">点击菜品卡片可查看/复用历史食材配置</div>
+  ${selDays.map(k => {
+    const dl = menuDishesFor(k).filter(filterDish);
+    return `<div class="sec">
+      <div class="sec-title"><h3>${dayLabel(k)}</h3><span class="muted2">${k} · ${dl.length} 道</span></div>
+      ${dl.length ? `<div class="dish-list">${dl.map(d => menuDishCard(d)).join('')}</div>`
+        : '<div class="card"><div class="empty">当日没有符合筛选的历史菜品</div></div>'}
+    </div>`;
+  }).join('')}
+  <div class="muted2" style="text-align:center;margin:14px 0 4px">历史菜单为已归档数据，仅供查看与复用参考</div>`}`;
+}
+
+/* ---- 订货 ---- */
+function viewOrder() {
+  const sel = state.selected;
+  const total = FOODS.reduce((s, f) => s + (sel.has(f.id) ? f.price * state.orderQty[f.id] : 0), 0);
+  const d = ORDER_DATES[state.orderDate];
+  return `
+  <div class="datebar">
+    ${ORDER_DATES.map((x, i) => `<button class="${i === state.orderDate ? 'on' : ''}" onclick="setOrderDate(${i})">
+      <span class="d">${x.week}</span><span class="n">${x.md}</span></button>`).join('')}
+  </div>
+  <div class="card" style="margin-top:6px;display:flex;align-items:center;gap:8px">
+    <span class="tag blue">订货日 ${d.key}</span>
+    <span class="muted2 grow" style="text-align:right">默认今天起 15 天，可左右滑动</span>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>${d.md} 订货单</h3><button class="more" onclick="toggleAll()">${sel.size === FOODS.length ? '取消全选' : '全选'}</button></div>
+    <div class="card">
+      ${FOODS.map(f => `
+        <div class="order-item">
+          <button class="ck ${sel.has(f.id) ? 'on' : ''}" onclick="toggleFood('${f.id}')">${sel.has(f.id) ? '✓' : ''}</button>
+          <div class="grow" onclick="toggleFood('${f.id}')">
+            <div class="row" style="gap:6px"><span style="font-weight:600;font-size:13.5px">${f.name}</span>
+              ${f.sup ? `<span class="tag ${SUP_TAG[f.sup] || 'gray'}">${f.sup}</span>` : `<span class="tag gray">未关联商品</span>`}</div>
+            <div class="muted2" style="margin-top:1px">${f.goods} · ${money(f.price)}/${f.unit}</div>
+          </div>
+          <div class="stepper">
+            <button onclick="qtyStep('${f.id}',-1)">−</button><span>${state.orderQty[f.id]}</span><button onclick="qtyStep('${f.id}',1)">+</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="order-foot">
+    <div class="grow">
+      <div class="muted2">已选 ${sel.size} 项 · ${d.md} 送</div>
+      <div style="font-size:17px;font-weight:600;color:var(--orange)">${money(total)}</div>
+    </div>
+    <button class="btn" style="width:132px;height:40px" ${sel.size ? '' : 'disabled'} onclick="submitOrder()">
+      ${state.ordered ? '已提交' : '提交订货'}
+    </button>
+  </div>`;
+}
+
+/* ---- 订货核对 ---- */
+function viewCheck() {
+  const orderD = ORDER_DATES[state.orderDate];
+  const infos = FOODS.map(f => checkFoodInfo(f.id));
+  const totalKg = infos.reduce((s, i) => s + i.weight, 0);
+  const dishCount = new Set(infos.flatMap(i => i.rows.map(r => r.dishId))).size;
+  return `
+  <div class="card" style="display:flex;align-items:center;gap:10px">
+    <div class="dish-thumb" style="background:#E8FFEA">🚚</div>
+    <div class="grow"><div style="font-weight:600">${orderD.md} 到货核对</div>
+      <div class="muted2">${FOODS.length} 项食材 · 关联 ${dishCount} 个菜品 · 总重量 ${totalKg.toFixed(1)}kg</div></div>
+    <span class="tag ${state.checked ? 'green' : 'warn'}">${state.checked ? '已核对' : '待核对'}</span>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>食材与菜品关联</h3><button class="more" onclick="openCheckDeliveryAll()">整体改送货时间</button></div>
+    ${infos.map(info => {
+      const cat = autoFoodCat(info.f.name);
+      const dl = state.checkDelivery[info.f.id] || defaultDeliveryTime();
+      const hasDiff = info.diff != null && Math.abs(info.diff) > 0.05;
+      return `<div class="card" style="${hasDiff ? 'border:1px solid #FFD6D0;' : ''}">
+        <div class="row">
+          <div class="dish-thumb" style="background:${FOOD_CAT_BG[cat] || '#F7F8FA'}">${FOOD_CAT_ICON[cat] || '🧺'}</div>
+          <div class="grow">
+            <div style="font-weight:600;font-size:14px">${info.f.name} ${hasDiff ? '<span class="tag red">差异 ' + Math.abs(info.diff).toFixed(1) + 'kg</span>' : ''}</div>
+            <div class="muted2">关联 ${info.rows.length} 个菜品 · 逐菜修改重量</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        ${info.rows.length ? info.rows.map(r => `<div class="row" style="padding:6px 0">
+          <span class="grow" style="font-size:13px">${r.name} <span class="muted2" style="font-size:11px">${r.meal}</span></span>
+          <span class="muted2" style="width:96px;text-align:right">${r.per.toFixed(2)}kg × ${r.qty}份</span>
+          <input type="number" step="0.1" min="0" inputmode="decimal" value="${r.weight.toFixed(1)}"
+            onchange="setCheckDishWeight('${info.f.id}','${r.dishId}',this.value)"
+            style="width:60px;height:28px;border:1px solid var(--line);border-radius:7px;text-align:right;padding:0 6px;font-size:12.5px;background:#fff;color:var(--ink)">
+          <span class="muted2" style="width:20px">kg</span>
+        </div>`).join('') : '<div class="muted2" style="padding:6px 0">暂无关联菜品</div>'}
+        <div class="divider"></div>
+        <div class="row" style="cursor:pointer" onclick="openCheckDelivery('${info.f.id}')">
+          <span class="grow muted2">送货时间</span>
+          <span class="tag blue">${fmtDelivery(dl)} ›</span>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <span class="grow" style="font-weight:600">订货重量</span>
+          <span style="font-weight:600;color:var(--orange);font-size:15px">${info.weight.toFixed(1)} kg</span>
+        </div>
+        ${hasDiff ? `<div class="row" style="margin-top:4px">
+          <span class="grow muted2">实到重量 · 差异</span>
+          <span style="font-size:13px;color:#D83931">${info.received.toFixed(1)} kg · 缺 ${Math.abs(info.diff).toFixed(1)} kg</span>
+        </div>` : ''}
+      </div>`;
+    }).join('')}
+  </div>
+  <div class="sec"><button class="btn" onclick="doConfirmCheck()">${state.checked ? '已提交核对结果' : '确认核对结果'}</button></div>`;
+}
+function doConfirmCheck() {
+  state.checked = true;
+  toast('核对完成，差异已提交供应商'); render();
+}
+
+/* ---- 我的 ---- */
+function viewMe() {
+  const c = curCanteen();
+  return `
+  <div class="me-hero">
+    <div class="avatar">🍽</div>
+    <div class="grow"><div style="font-size:16px;font-weight:600">${c.name}</div>
+      <div style="font-size:11.5px;opacity:.82;margin-top:2px">${c.account} · ${c.post}</div></div>
+    <span class="pill" style="background:rgba(255,255,255,.2);padding:4px 9px;border-radius:11px;font-size:11px">食堂账号</span>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="list-row"><span class="lf">🏢</span><span class="grow">所属企业</span><span class="v">${c.ent}</span></div>
+      <div class="list-row"><span class="lf">🍽</span><span class="grow">企业食堂</span><span class="v">${c.name}</span></div>
+      <div class="list-row"><span class="lf">🔢</span><span class="grow">剩余积分</span><span class="v" style="color:var(--orange)">${state.points} 分</span></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="list-row" onclick="openPage('canteen')"><span class="lf">🏢</span><span class="grow">食堂管理</span><span class="v">${c.types.length} 种餐型</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="openPage('foodlib')"><span class="lf">🥬</span><span class="grow">食材管理</span><span class="v">${INGREDIENTS.length} 项</span><span class="chev">›</span></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="card">
+      <div class="list-row" onclick="openPage('comingSoon')"><span class="lf">🚀</span><span class="grow">敬请期待</span><span class="v">新功能 · 可点赞</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="openPage('subs')"><span class="lf">👥</span><span class="grow">子账号管理</span><span class="v">${state.subs.length} 个</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="openPointLogs()"><span class="lf">📊</span><span class="grow">积分消耗明细</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="toast('请前往电脑端修改密码')"><span class="lf">🔒</span><span class="grow">修改密码</span><span class="chev">›</span></div>
+    </div>
+  </div>
+  <div class="sec" style="display:flex;gap:10px">
+    <button class="btn line" onclick="backToPc()">返回 PC 登录页</button>
+    <button class="btn line" onclick="backToSite()">返回官网</button>
+  </div>`;
+}
+
+/* ---- 子账号 ---- */
+function viewSubs() {
+  return `
+  <div class="card" style="display:flex;align-items:center;gap:8px">
+    <span class="tag blue">规则</span>
+    <span class="muted2 grow">子账号使用手机号登录，按所授权限操作菜单、订货或仅查看</span>
+  </div>
+  <div class="sec"><button class="btn ghost" onclick="shareStaffInvite()">📤 分享邀请加入食堂</button></div>
+  <div class="sec"><div class="card">
+    ${state.subs.map((s, i) => `
+      <div class="list-row">
+        <div class="avatar" style="width:34px;height:34px;border-radius:10px;background:var(--pri-soft);color:var(--pri);font-size:14px">${s.name.slice(0, 1)}</div>
+        <div class="grow"><div style="font-weight:600">${s.phone}</div><div class="muted2">${s.name} · ${s.role}</div></div>
+        <span class="tag ${s.on ? 'green' : 'gray'}">${s.on ? '启用' : '停用'}</span>
+        <button class="btn sm line" onclick="toggleSub(${i})">${s.on ? '停用' : '启用'}</button>
+      </div>`).join('')}
+  </div></div>`;
+}
+
+/* ---- 敬请期待 ---- */
+function viewComingSoon() {
+  const allItems = FUTURE_SYSTEMS.flatMap(s => s.items);
+  const likedCount = allItems.filter(i => state.funcLikes.has(i.key)).length;
+  return `
+  <div class="card" style="background:linear-gradient(135deg,#E6F2FC,#F3E8FF);border:none">
+    <div style="font-size:15px;font-weight:600">一体化产品能力 · 敬请期待</div>
+    <div class="muted" style="margin-top:4px">以下系统能力正在规划中，点赞高优先级功能，我们会优先排期</div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <span class="tag blue">${FUTURE_SYSTEMS.length} 个系统</span>
+      <span class="tag gray">${allItems.length} 个功能点</span>
+      <span class="tag green">已点赞 ${likedCount} 个</span>
+    </div>
+  </div>
+  ${FUTURE_SYSTEMS.map(sys => `
+    <div class="sec">
+      <div class="sec-title"><h3>${sys.icon} ${sys.name}</h3><span class="muted2">${sys.items.length} 个功能点</span></div>
+      <div class="card">
+        ${sys.items.map(it => {
+          const liked = state.funcLikes.has(it.key);
+          return `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+            <span class="grow" style="font-size:13.5px">${it.name}</span>
+            <button class="chip ${liked ? 'on' : ''}" style="height:28px;padding:0 11px;font-size:11.5px" onclick="toggleFuncLike('${it.key}')">${liked ? '❤️ 已赞' : '🤍 点赞'} ${it.likes + (liked ? 1 : 0)}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('')}
+  <div class="muted2" style="text-align:center;margin:14px 0 4px">点赞结果将用于产品排期参考（原型演示）</div>`;
+}
+function toggleFuncLike(key) {
+  state.funcLikes.has(key) ? state.funcLikes.delete(key) : state.funcLikes.add(key);
+  render();
+}
+
+/* ---- 食堂管理 ---- */
+function viewCanteen() {
+  const c = curCanteen();
+  const totalMeals = new Set(c.types.flatMap(t => t.meals)).size;
+  const totalPeople = c.types.reduce((s, t) => s + t.people, 0);
+  const staff = [{ name: c.owner, phone: c.phone, role: '食堂管理员', on: true }].concat(state.subs);
+  return `
+  <div class="hero">
+    <div class="h-top"><span>食堂档案</span><span>${c.status}</span></div>
+    <h2>${c.name}</h2>
+    <div class="sub">${c.ent} · ${c.address}</div>
+    <div class="h-foot">
+      <span class="pill">${c.types.length} 种餐型</span>
+      <span class="pill">${totalMeals} 个餐次</span>
+      <span class="pill">${totalPeople} 人用餐</span>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>食堂信息</h3><button class="more" onclick="openCanteenEdit()">编辑</button></div>
+    <div class="card">
+      <div class="list-row"><span class="lf">🏢</span><span class="grow">所属企业</span><span class="v">${c.ent}</span></div>
+      <div class="list-row"><span class="lf">🏷</span><span class="grow">食堂类型</span><span class="v">${c.self ? '自建食堂' : '主食堂'}</span></div>
+      <div class="list-row"><span class="lf">👤</span><span class="grow">负责人</span><span class="v">${c.owner}</span></div>
+      <div class="list-row"><span class="lf">📞</span><span class="grow">联系电话</span><span class="v">${c.phone}</span></div>
+      <div class="list-row"><span class="lf">📍</span><span class="grow">食堂地址</span><span class="v">${c.address}</span></div>
+      <div class="list-row"><span class="lf">🟢</span><span class="grow">营业状态</span><span class="tag green">${c.status}</span></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>餐型配置</h3><span class="muted2">${c.types.length} 种</span></div>
+    <div class="card">
+      ${c.types.map(t => `
+        <div class="list-row" onclick="openTypeEdit('${t.key}')">
+          <div class="dish-thumb" style="background:#E6F2FC">🍽</div>
+          <div class="grow">
+            <div style="font-weight:600">${t.name}</div>
+            <div class="muted2">${t.meals.join(' / ')} · ${t.standard} · ${t.people} 人</div>
+            <div class="muted2">${t.note}</div>
+          </div>
+          <span class="chev">›</span>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-title"><h3>食堂人员</h3>
+      <div class="row" style="gap:10px">
+        <button class="more" onclick="shareStaffInvite()">分享邀请</button>
+        <button class="more" onclick="addSub('staff')">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      ${staff.map(s => `<div class="list-row">
+        <div class="avatar" style="width:34px;height:34px;border-radius:10px;background:var(--pri-soft);color:var(--pri);font-size:14px">${String(s.name || '员').slice(0, 1)}</div>
+        <div class="grow"><div style="font-weight:600">${s.name}</div><div class="muted2">${s.phone} · ${s.role}</div></div>
+        <span class="tag ${s.on ? 'green' : 'gray'}">${s.on ? '启用' : '停用'}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  ${c.self ? `<div class="sec"><button class="btn line" style="color:#D83931;border-color:#FFD6D0" onclick="openCanteenDelete(${state.canteenIdx})">删除该食堂</button></div>` : ''}
+  <div class="muted2" style="text-align:center;margin:14px 0 4px">食堂信息与餐型配置修改后即时生效${c.self ? ' · 自建食堂支持删除' : ' · 主食堂不可删除'}</div>`;
+}
+
+function openCanteenEdit() {
+  const c = curCanteen();
+  openSheet(`
+    <h4>编辑食堂信息</h4>
+    <div class="s-sub">食堂名称、负责人与地址将同步到企业账号</div>
+    <div class="field"><label>食堂名称</label><input id="ctName" value="${c.name}"></div>
+    <div class="field"><label>负责人</label><input id="ctOwner" value="${c.owner}"></div>
+    <div class="field"><label>联系电话</label><input id="ctPhone" value="${c.phone}" inputmode="numeric"></div>
+    <div class="field"><label>食堂地址</label><input id="ctAddr" value="${c.address}"></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveCanteenInfo()">保存</button>
+    </div>`);
+}
+function saveCanteenInfo() {
+  const c = curCanteen();
+  const name = $('ctName').value.trim();
+  if (!name) { toast('请填写食堂名称'); return; }
+  c.name = name;
+  c.owner = $('ctOwner').value.trim() || c.owner;
+  c.phone = $('ctPhone').value.trim() || c.phone;
+  c.address = $('ctAddr').value.trim() || c.address;
+  closeSheet(); toast('食堂信息已保存'); render();
+}
+
+function openTypeEdit(key) {
+  const t = curCanteen().types.find(x => x.key === key);
+  openSheet(`
+    <h4>${t.name}</h4>
+    <div class="s-sub">配置餐次、用餐人数与餐标</div>
+    <div class="field"><label>餐次</label>
+      <div class="chips" id="typeMeals">
+        ${['早餐', '午餐', '晚餐', '夜宵'].map(m => `<button type="button" class="chip ${t.meals.includes(m) ? 'on' : ''}" onclick="this.classList.toggle('on')">${m}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field"><label>用餐人数</label><input id="typePeople" type="number" value="${t.people}" inputmode="numeric"></div>
+    <div class="field"><label>餐标</label><input id="typeStd" value="${t.standard}" placeholder="如 18 元/人"></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveTypeEdit('${key}')">保存</button>
+    </div>`);
+}
+function saveTypeEdit(key) {
+  const t = curCanteen().types.find(x => x.key === key);
+  const meals = Array.from(document.querySelectorAll('#typeMeals .chip.on')).map(el => el.textContent.trim());
+  if (!meals.length) { toast('请至少选择一个餐次'); return; }
+  t.meals = meals;
+  t.people = Math.max(1, Number($('typePeople').value) || t.people);
+  t.standard = $('typeStd').value.trim() || t.standard;
+  closeSheet(); toast('餐型配置已保存'); render();
+}
+
+/* ---- 食材管理 ---- */
+function autoFoodCat(name) {
+  const s = String(name || '');
+  for (const c in FOOD_CAT_KW) {
+    if (FOOD_CAT_KW[c].some(k => s.includes(k))) return c;
+  }
+  return '粮油调料';
+}
+function foodStatusTag(f) {
+  if (f.status === '正常') return '<span class="tag green">正常</span>';
+  if (f.status === '预停售') return '<span class="tag warn">预停售</span>';
+  return '<span class="tag red">停售</span>';
+}
+function foodCardHTML(f) {
+  const conv = f.unit !== 'kg' && f.conv > 0 ? `1${f.unit}=${f.conv}kg` : '';
+  const eff = f.status === '预停售' && f.effDate ? ` · ${f.effDate} 生效` : '';
+  return `<div class="row food-row" onclick="openFoodDetail('${f.id}')">
+    <div class="dish-thumb" style="background:${FOOD_CAT_BG[f.cat] || '#E6F2FC'}">${FOOD_CAT_ICON[f.cat] || '🥬'}</div>
+    <div class="grow">
+      <div class="row" style="gap:6px"><span style="font-weight:600;font-size:13.5px">${f.name}</span>${foodStatusTag(f)}</div>
+      <div class="muted2">${f.spec || '—'} · ${f.sup || '未关联供应商'}${eff}</div>
+      <div class="row" style="margin-top:3px">
+        <span class="price">${f.price > 0 ? money(f.price) : '—'}</span>
+        <span class="muted2">/${f.unit}</span>
+        ${conv ? `<span class="muted2" style="margin-left:6px">${conv}</span>` : ''}
+      </div>
+    </div>
+    <span class="chev">›</span>
+  </div>`;
+}
+function viewFoodLib() {
+  const filtered = INGREDIENTS.filter(f =>
+    (state.foodCat === '全部' || f.cat === state.foodCat) &&
+    (state.foodStatus === '全部' || f.status === state.foodStatus) &&
+    (!state.foodKw || (f.name + (f.spec || '') + (f.sup || '')).indexOf(state.foodKw) >= 0)
+  );
+  const count = (s) => filtered.filter(f => f.status === s).length;
+  const cats = FOOD_CATS.filter(c => filtered.some(f => f.cat === c));
+  return `
+  <div class="row" style="margin:4px 0 8px">
+    <input class="search-input" id="foodKw" value="${state.foodKw}" placeholder="搜索食材 / 规格 / 供应商">
+    <button class="btn sm" style="height:34px" onclick="setFoodKw()">查询</button>
+  </div>
+  <div class="chips" style="margin-bottom:8px">
+    ${['全部', ...FOOD_CATS].map(c => `<button class="chip ${state.foodCat === c ? 'on' : ''}" onclick="setFoodCat('${c}')">${c}</button>`).join('')}
+  </div>
+  <div class="chips" style="margin-bottom:10px">
+    ${['全部', '正常', '预停售', '停售'].map(s => `<button class="chip ${state.foodStatus === s ? 'on' : ''}" onclick="setFoodStatus('${s}')">${s === '正常' ? '在售' : s}</button>`).join('')}
+  </div>
+  <div class="card" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;padding:12px 6px">
+    <div><div class="muted2">食材总数</div><div style="font-size:18px;font-weight:600">${filtered.length}</div></div>
+    <div><div class="muted2">在售</div><div style="font-size:18px;font-weight:600;color:var(--green)">${count('正常')}</div></div>
+    <div><div class="muted2">预停售</div><div style="font-size:18px;font-weight:600;color:var(--warn)">${count('预停售')}</div></div>
+    <div><div class="muted2">停售</div><div style="font-size:18px;font-weight:600;color:#D83931">${count('停售')}</div></div>
+  </div>
+  ${cats.length ? cats.map(cat => `
+    <div class="sec">
+      <div class="sec-title"><h3>${cat}</h3><span class="muted2">${filtered.filter(f => f.cat === cat).length} 项</span></div>
+      <div class="card">${filtered.filter(f => f.cat === cat).map(f => foodCardHTML(f)).join('')}</div>
+    </div>`).join('') : '<div class="empty">没有符合条件的食材，换个分类或关键词试试</div>'}
+  <div style="height:70px"></div>
+  <button class="fab" style="bottom:20px" onclick="openFoodForm()">＋ 新增食材</button>`;
+}
+function setFoodCat(c) { state.foodCat = c; render(); }
+function setFoodStatus(s) { state.foodStatus = s; render(); }
+function setFoodKw() {
+  const el = $('foodKw');
+  state.foodKw = el ? el.value.trim() : '';
+  render();
+}
+function openFoodDetail(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  if (!f) return;
+  const actions = [];
+  const btn = (label, act, color) => `<button class="btn ${color ? '' : 'line'}" style="flex:1;width:auto;${color ? 'background:' + color + ';' : ''}" onclick="closeSheet();${act}">${label}</button>`;
+  if (f.status === '正常') {
+    actions.push(btn('编辑', `openFoodForm('${f.id}')`));
+    actions.push(btn('预停售', `openFoodPre('${f.id}')`));
+    actions.push(btn('停售', `openFoodStop('${f.id}')`, 'var(--orange)'));
+  } else if (f.status === '预停售') {
+    actions.push(btn('编辑', `openFoodForm('${f.id}')`));
+    actions.push(btn('启用', `enableFood('${f.id}')`));
+    actions.push(btn('停售', `openFoodStop('${f.id}')`, 'var(--orange)'));
+  } else {
+    actions.push(btn('启用', `enableFood('${f.id}')`));
+    actions.push(btn('删除', `openFoodDelete('${f.id}')`, '#D83931'));
+  }
+  openSheet(`
+    <h4>${f.name}</h4>
+    <div class="s-sub">${f.cat} · ${f.spec || '—'} · ${foodStatusTag(f)}</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="row"><span class="muted grow">单价</span><span class="price">${f.price > 0 ? money(f.price) : '—'} / ${f.unit}</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted grow">单位转换</span><span>${f.unit !== 'kg' && f.conv ? '1' + f.unit + ' = ' + f.conv + 'kg' : '—'}</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted grow">供应商</span><span>${f.sup || '—'}</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted grow">状态</span><span>${foodStatusTag(f)}${f.effDate ? ' · ' + f.effDate + ' 生效' : ''}</span></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">${actions.join('')}</div>`);
+}
+function syncFoodConv() {
+  const unit = $('foodUnit') ? $('foodUnit').value : 'kg';
+  const field = $('foodConvField');
+  if (field) field.style.display = unit === 'kg' ? 'none' : 'block';
+}
+function updateFoodCatHint() {
+  const name = $('foodName') ? $('foodName').value.trim() : '';
+  const el = $('foodCatHint');
+  if (el) el.textContent = name ? '系统将自动归类到：' + autoFoodCat(name) : '输入名称后自动匹配';
+}
+function openFoodForm(id) {
+  const f = id ? INGREDIENTS.find(x => x.id === id) : null;
+  openSheet(`
+    <h4>${f ? '编辑食材' : '新增食材'}</h4>
+    <div class="s-sub">分类由系统按食材名称自动匹配</div>
+    <div class="field"><label>食材名称</label><input id="foodName" value="${f ? f.name : ''}" placeholder="如：五花肉"></div>
+    <div class="field"><label>规格 / 包装</label><input id="foodSpec" value="${f ? (f.spec || '') : ''}" placeholder="如：冷鲜 / 去皮去骨"></div>
+    <div class="row" style="gap:8px">
+      <div class="field grow"><label>单位</label><select id="foodUnit" onchange="syncFoodConv()">${['kg', '袋', '桶', '瓶', '个', '箱', '包'].map(u => `<option${f && f.unit === u ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
+      <div class="field grow"><label>单价（元）</label><input id="foodPrice" type="number" step="0.01" value="${f ? (f.price || '') : ''}" placeholder="0.00"></div>
+    </div>
+    <div class="field" id="foodConvField" style="${f && f.unit !== 'kg' ? '' : 'display:none'}"><label>单位转换（1 单位 = 多少 kg）</label><input id="foodConv" type="number" step="0.01" value="${f && f.conv ? f.conv : ''}" placeholder="如 10"></div>
+    <div class="field"><label>供应商</label><input id="foodSup" value="${f ? (f.sup || '') : ''}" placeholder="如：正大"></div>
+    <div class="field"><label>系统分类</label><div id="foodCatHint" class="muted2">${f ? f.cat : '输入名称后自动匹配'}</div></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveFoodForm('${f ? f.id : ''}')">保存</button>
+    </div>`);
+  const nameEl = $('foodName');
+  if (nameEl) nameEl.addEventListener('input', updateFoodCatHint);
+  syncFoodConv();
+}
+function saveFoodForm(id) {
+  const name = $('foodName').value.trim();
+  if (!name) { toast('请填写食材名称'); return; }
+  const price = Number($('foodPrice').value || 0);
+  if (isNaN(price) || price < 0) { toast('单价不能为负数'); return; }
+  const unit = $('foodUnit').value;
+  const conv = Number($('foodConv') ? $('foodConv').value : 0);
+  if (unit !== 'kg' && !(conv > 0)) { toast('请填写单位转换公斤数'); return; }
+  const f = id ? INGREDIENTS.find(x => x.id === id) : null;
+  const cat = f && f.name === name ? f.cat : autoFoodCat(name);
+  const payload = { name, spec: $('foodSpec').value.trim(), unit, conv: unit === 'kg' ? 0 : conv, price, sup: $('foodSup').value.trim(), cat };
+  if (f) {
+    Object.assign(f, payload);
+    toast('已保存「' + name + '」');
+  } else {
+    INGREDIENTS.unshift(Object.assign({ id: 'I' + Date.now(), status: '正常' }, payload));
+    toast('已新增「' + name + '」，归类到「' + cat + '」');
+  }
+  closeSheet(); render();
+}
+function dateStr(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offset || 0));
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function openFoodPre(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  openSheet(`
+    <h4>设置预停售</h4>
+    <div class="s-sub">${f.name} · ${f.spec || '—'}</div>
+    <div class="field"><label>预计生效日期</label><input id="foodEffDate" type="date" value="${dateStr(1)}"></div>
+    <div class="field"><label>停售原因</label><select id="foodPreReason"><option>供应商断供</option><option>价格调整</option><option>季节性下市</option><option>甲方要求</option></select></div>
+    <div class="muted2" style="margin-bottom:10px">预停售仅可作用于在售食材，生效日期需晚于今天。</div>
+    <div style="display:flex;gap:10px"><button class="btn line" onclick="closeSheet()">取消</button><button class="btn" onclick="saveFoodPre('${id}')">确定</button></div>`);
+}
+function saveFoodPre(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  const date = $('foodEffDate').value;
+  if (!date) { toast('请选择生效日期'); return; }
+  if (date <= dateStr(0)) { toast('生效日期需晚于今天'); return; }
+  f.status = '预停售';
+  f.effDate = date;
+  f.reason = $('foodPreReason').value;
+  closeSheet(); toast('已设为预停售，' + date + ' 生效'); render();
+}
+function openFoodStop(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  openSheet(`
+    <h4>停售「${f.name}」</h4>
+    <div class="s-sub">停售后价格冻结，不可再订货；可在停售后启用或删除。</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:var(--orange)" onclick="doFoodStop('${id}')">确认停售</button>
+    </div>`);
+}
+function doFoodStop(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  f.status = '停售'; f.effDate = null;
+  closeSheet(); toast('已停售，价格已冻结'); render();
+}
+function enableFood(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  f.status = '正常'; f.effDate = null;
+  closeSheet(); toast('已启用「' + f.name + '」'); render();
+}
+function openFoodDelete(id) {
+  const f = INGREDIENTS.find(x => x.id === id);
+  openSheet(`
+    <h4>删除「${f.name}」</h4>
+    <div class="s-sub">仅已停售食材允许删除，删除后不可恢复。</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="doFoodDelete('${id}')">确定删除</button>
+    </div>`);
+}
+function doFoodDelete(id) {
+  const i = INGREDIENTS.findIndex(x => x.id === id);
+  if (i >= 0) INGREDIENTS.splice(i, 1);
+  closeSheet(); toast('已删除食材'); render();
+}
+function openFoodImport() {
+  openSheet(`
+    <h4>批量导入食材</h4>
+    <div class="s-sub">模板列：食材名称 / 规格 / 单位 / 单价 / 单位转换 / 供应商；分类由系统自动匹配</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="muted2">支持 Excel / CSV 导入；全部校验通过才写入，任一行失败则整批不导入。</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="downloadFoodTpl()">下载模板</button>
+      <button class="btn" onclick="runFoodImport()">模拟导入</button>
+    </div>`);
+}
+function downloadFoodTpl() {
+  const rows = [
+    ['食材名称', '规格', '单位', '单价', '单位转换(kg)', '供应商'],
+    ['五花肉', '冷鲜/去皮去骨', 'kg', '38.5', '0', '正大'],
+    ['鲜鸡蛋', '红皮/大码', 'kg', '11.8', '0', '正大']
+  ];
+  const csv = '\ufeff' + rows.map(r => r.map(c => '"' + c + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = '食材导入模板.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast('模板已下载');
+}
+function runFoodImport() {
+  const demo = [
+    { name: '西红柿', spec: '一级/单果250g+', unit: 'kg', conv: 0, price: 3.2, sup: '新发地' },
+    { name: '黄心土豆', spec: '去皮/5kg袋', unit: '袋', conv: 5, price: 26, sup: '云南地绿' }
+  ];
+  let added = 0;
+  demo.forEach(x => {
+    if (!INGREDIENTS.some(y => y.name === x.name && y.sup === x.sup)) {
+      INGREDIENTS.unshift(Object.assign({ id: 'I' + Date.now() + Math.random(), cat: autoFoodCat(x.name), status: '正常' }, x));
+      added++;
+    }
+  });
+  closeSheet(); toast('导入完成：新增 ' + added + ' 项'); render();
+}
+
+/* ============ 交互 ============ */
+function setMeal(m, fromAi) { state.meal = m; render(); if (fromAi) openPage('ai'); }
+function setDays(n) { state.aiDays = n; render(); }
+/* AI 配置项 */
+function toggleCfgDate(key) {
+  state.cfgDates.has(key) ? state.cfgDates.delete(key) : state.cfgDates.add(key);
+  render();
+}
+function setCfgWeek(w) {
+  state.cfgWeek = w;
+  state.cfgDates = new Set(weekDaysOf(w).map(d => dkey(d)));
+  render();
+}
+function cfgAllDates(all) {
+  state.cfgDates = all ? new Set(weekDaysOf(state.cfgWeek).map(d => dkey(d))) : new Set();
+  render();
+}
+function setIntervalDays(delta) {
+  state.interval = Math.min(7, Math.max(1, state.interval + delta)); render();
+}
+function toggleDtType(t) {
+  state.dtTypes.has(t) ? state.dtTypes.delete(t) : state.dtTypes.add(t); render();
+}
+function setRepeat(delta) {
+  state.repeat = Math.min(100, Math.max(0, state.repeat + delta)); render();
+}
+/* 餐次维度：菜品类型数量 + 食材配额 */
+function setCfgMeal(m) { state.cfgMeal = m; render(); }
+/* 热菜素菜 > 1 时，食材配额在鸭肉后追加绿叶菜，默认 5 斤 */
+const VEG_TYPE = '热菜素菜';
+const VEG_QUOTA = '绿叶菜';
+const VEG_QUOTA_DEFAULT = 5;
+function quotaNames(meal) {
+  const names = QUOTA_ITEMS.slice();
+  const qty = (state.qtyMeal[meal] || {})[VEG_TYPE] || 0;
+  if (qty > 1) names.push(VEG_QUOTA);
+  return names;
+}
+function ensureVegQuota(meal) {
+  const q = state.quotaMeal[meal] || (state.quotaMeal[meal] = {});
+  const qty = (state.qtyMeal[meal] || {})[VEG_TYPE] || 0;
+  if (qty > 1) {
+    if (q[VEG_QUOTA] == null) q[VEG_QUOTA] = VEG_QUOTA_DEFAULT;
+  } else if (q[VEG_QUOTA] != null) {
+    delete q[VEG_QUOTA];
+  }
+}
+function typeQty(t, delta) {
+  const q = state.qtyMeal[state.cfgMeal];
+  q[t] = Math.min(9, Math.max(0, (q[t] || 0) + delta));
+  ensureVegQuota(state.cfgMeal);
+  render();
+}
+function toggleFixed(t) {
+  const s = state.fixedMeal[state.cfgMeal];
+  s.has(t) ? s.delete(t) : s.add(t); render();
+}
+function quotaQty(name, delta) {
+  const q = state.quotaMeal[state.cfgMeal];
+  const base = q[name] == null ? (name === VEG_QUOTA ? VEG_QUOTA_DEFAULT : 0) : q[name];
+  q[name] = Math.min(999, Math.max(0, base + delta)); render();
+}
+/* 历史菜单 / 菜单样本 */
+function setHisTab(t) { state.hisTab = t; render(); }
+function setSamp(key, val) { state['samp' + key] = val; render(); }
+function setRMeal(m) { state.rMeal = m; render(); }
+function setRType(t) { state.rType = t; render(); }
+function genOrder() {
+  state.tab = 'orderHub'; state.sub = 'order'; render();
+  toast('已按当前菜单生成订货单草稿');
+}
+/* 小程序分享 */
+let shareLinkUrl = '';
+function openShareSheet(title, sub, type) {
+  const c = curCanteen();
+  shareLinkUrl = 'https://ss.shangshan.example/mp?canteen=' + encodeURIComponent(c.name) + '&type=' + (type || 'share');
+  openSheet(`
+    <h4>分享到微信小程序</h4>
+    <div class="s-sub">转发小程序卡片，对方点击即可查看</div>
+    <div class="share-card">
+      <div class="share-hd"><span class="share-logo">🍽</span><span>上膳团餐 · 小程序</span><span class="tag blue" style="margin-left:auto">小程序分享</span></div>
+      <div class="share-title">${title}</div>
+      <div class="share-sub">${sub}</div>
+      <div class="share-foot"><span>${c.name}</span><span>${dateStr(0)}</span></div>
+    </div>
+    <div class="share-actions">
+      <button class="btn line" onclick="copyShareLink()">复制链接</button>
+      <button class="btn" onclick="shareToWx()">分享给微信好友</button>
+    </div>`);
+}
+function copyShareLink() {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareLinkUrl).catch(() => {});
+  }
+  toast('链接已复制，可发送到微信');
+}
+function shareToWx() { closeSheet(); toast('已唤起微信小程序分享（原型演示）'); }
+function shareStaffInvite() {
+  openShareSheet('邀请加入「' + curCanteen().name + '」', '食堂人员邀请 · 加入后可协作菜单、订货与食材管理', 'invite');
+}
+function shareAiMenu() {
+  const dates = state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort();
+  const n = state.aiMenuDishes.length || aiResultDishes().length;
+  openShareSheet('AI 生成菜单 · ' + state.meal,
+    '整份菜单 ' + n + ' 道菜 · 覆盖 ' + dates.length + ' 天，点击查看并确认', 'ai-menu');
+}
+function shareMenu(date) {
+  const m = MENUS.find(x => x.date === date);
+  if (!m) return;
+  openShareSheet('菜单分享 · ' + dayLabel(date), m.md + ' · ' + m.dishIds.length + ' 道菜 · ' + m.status, 'menu');
+}
+function shareMenuWeek() {
+  const selDays = Array.from(state.menuDates).sort();
+  const label = state.calOffset === 0 ? '本周' : state.calOffset === 1 ? '下周' : state.calOffset === -1 ? '上周'
+    : (selDays[0] ? dayLabel(selDays[0]) : '菜单');
+  let n = 0;
+  selDays.forEach(k => {
+    n += menuDishesFor(k).filter(d => d.meal === state.meal
+      && (state.menuMeal === '全部' || d.mealTime === state.menuMeal)
+      && (state.menuType === '全部' || d.type === state.menuType)).length;
+  });
+  openShareSheet('菜单分享 · ' + label, state.meal + ' · ' + selDays.length + ' 天 · ' + n + ' 道菜', 'menu');
+}
+function shareOrder() {
+  const d = ORDER_DATES[state.orderDate];
+  const total = FOODS.reduce((s, f) => s + (state.selected.has(f.id) ? f.price * state.orderQty[f.id] : 0), 0);
+  openShareSheet('订货单 · ' + d.md, '共 ' + state.selected.size + ' 项食材 · 预计 ' + money(total), 'order');
+}
+function backToPc() { location.href = '../app/index.html#/auth-login'; }
+function backToSite() { location.href = '../index.html'; }
+function setOrderDate(i) { state.orderDate = i; render(); }
+function openDish(id, from) {
+  state.dish = DISHES.find(d => d.id === id);
+  state.dishFrom = from || null;
+  state.sub = 'dish'; render();
+}
+function qtyChange(id, delta) {
+  const d = DISHES.find(x => x.id === id); d.qty = Math.max(10, d.qty + delta); render();
+}
+/* 菜品食材：删除 / 新增 */
+function syncDishCost(d) {
+  if (!d) return;
+  d.cost = Number(d.ing.reduce((s, i) => s + i[2], 0).toFixed(2));
+  if (d.state === '已配置') d.state = '未配置';
+}
+function openIngEdit(idx) {
+  const d = state.dish || DISHES[0];
+  const i = d.ing[idx];
+  if (!i) return;
+  openSheet(`
+    <h4>修改食材「${i[0]}」</h4>
+    <div class="s-sub">修改用量与成本，保存后需重新确认菜品配置</div>
+    <div class="field"><label>用量</label><input id="ingQty" value="${i[1]}" placeholder="如 0.12kg"></div>
+    <div class="field"><label>成本（元）</label><input id="ingCost" type="number" step="0.1" min="0" value="${i[2]}" inputmode="decimal"></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveIngEdit(${idx})">保存</button>
+    </div>`);
+}
+function saveIngEdit(idx) {
+  const d = state.dish || DISHES[0];
+  const i = d.ing[idx];
+  if (!i) return;
+  const qty = ($('ingQty').value || '').trim();
+  const cost = Number($('ingCost').value);
+  if (!qty) { toast('请填写用量'); return; }
+  if (!(cost >= 0)) { toast('请输入正确的成本'); return; }
+  i[1] = qty; i[2] = cost;
+  syncDishCost(d);
+  closeSheet(); toast('食材已更新'); render();
+}
+function openIngDelete(idx) {
+  const d = state.dish || DISHES[0];
+  const i = d.ing[idx];
+  if (!i) return;
+  openSheet(`
+    <h4>删除食材「${i[0]}」</h4>
+    <div class="s-sub">删除后单份成本与订货关联将自动更新，需重新保存配置</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="doIngDelete(${idx})">确定删除</button>
+    </div>`);
+}
+function doIngDelete(idx) {
+  const d = state.dish || DISHES[0];
+  if (d.ing[idx]) d.ing.splice(idx, 1);
+  syncDishCost(d);
+  closeSheet(); toast('食材已删除'); render();
+}
+function openIngAdd() {
+  const d = state.dish || DISHES[0];
+  const avail = INGREDIENTS.filter(x => !d.ing.some(i => i[0] === x.name));
+  openSheet(`
+    <h4>添加食材</h4>
+    <div class="s-sub">从食材库选择 · 默认用量 0.1kg</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px;max-height:360px;overflow:auto">
+      ${avail.length ? avail.map(x => `<div class="list-row" onclick="addDishIng('${x.name}')">
+        <div class="dish-thumb" style="background:${FOOD_CAT_BG[x.cat] || '#F7F8FA'}">${FOOD_CAT_ICON[x.cat] || '🥬'}</div>
+        <div class="grow"><div style="font-weight:600">${x.name}</div><div class="muted2">${x.spec} · ${money(x.price)}/${x.unit}</div></div>
+        <span class="tag blue">添加</span>
+      </div>`).join('') : '<div class="empty">食材库中的食材都已加入</div>'}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+}
+function addDishIng(name) {
+  const d = state.dish || DISHES[0];
+  const x = INGREDIENTS.find(y => y.name === name);
+  if (!d || !x) return;
+  const perKg = x.unit === 'kg' ? x.price : (x.conv > 0 ? x.price / x.conv : x.price);
+  const cost = Number((perKg * 0.2).toFixed(1));
+  d.ing.push([x.name, '0.1kg', cost]);
+  syncDishCost(d);
+  closeSheet(); toast('已添加「' + x.name + '」'); render();
+}
+function qtyStep(id, delta) {
+  state.orderQty[id] = Math.max(1, (state.orderQty[id] || 1) + delta); render();
+}
+function toggleFood(id) {
+  state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id); render();
+}
+function toggleAll() {
+  state.selected = state.selected.size === FOODS.length ? new Set() : new Set(FOODS.map(f => f.id)); render();
+}
+function submitOrder() {
+  if (!state.selected.size) { toast('请先选择食材'); return; }
+  const noSup = FOODS.filter(f => state.selected.has(f.id) && !f.sup);
+  if (noSup.length) { toast('「' + noSup.map(f => f.name).join('、') + '」未关联商品，请先建档后再订货'); return; }
+  state.ordered = true;
+  toast('订货已提交，共 ' + state.selected.size + ' 项'); render();
+}
+function setReceived(id, v) {
+  const n = Number(v); if (!isNaN(n)) state.received[id] = n;
+}
+/* 订货核对：食材-菜品关联 / 重量 / 送货日期 */
+function ingWeightKg(s) {
+  const m = String(s || '').match(/([\d.]+)\s*(kg|g|ml|l)?/i);
+  if (!m) return 0;
+  const n = parseFloat(m[1]), u = (m[2] || '').toLowerCase();
+  if (u === 'kg' || u === 'l') return n;
+  return n / 1000;
+}
+function checkFoodInfo(fid) {
+  const f = FOODS.find(x => x.id === fid);
+  const rows = [];
+  DISHES.forEach(d => {
+    d.ing.forEach(i => {
+      if (i[0] === f.name) {
+        const per = ingWeightKg(i[1]);
+        const computed = Number((per * d.qty).toFixed(2));
+        const key = fid + ':' + d.id;
+        const weight = state.checkDishWeights[key] != null ? Number(state.checkDishWeights[key]) : computed;
+        rows.push({ dishId: d.id, name: d.name, meal: d.meal, per, perLabel: i[1], qty: d.qty, computed, weight });
+      }
+    });
+  });
+  const weight = Number(rows.reduce((s, r) => s + r.weight, 0).toFixed(1));
+  const received = state.received[fid] != null ? Number(state.received[fid]) : null;
+  const diff = received != null ? Number((weight - received).toFixed(1)) : null;
+  return { f, rows, weight, received, diff };
+}
+function defaultDeliveryTime() {
+  const d = dparse(ORDER_DATES[state.orderDate].key);
+  d.setDate(d.getDate() - 1);
+  return dkey(d) + 'T06:00';
+}
+function fmtDelivery(v) {
+  if (!v) return '';
+  const p = String(v).split('T');
+  return p[0].slice(5).replace('-', '/') + ' ' + (p[1] || '06:00');
+}
+function openCheckDelivery(fid) {
+  const info = checkFoodInfo(fid);
+  const cur = state.checkDelivery[fid] || defaultDeliveryTime();
+  openSheet(`
+    <h4>修改送货时间 · ${info.f.name}</h4>
+    <div class="s-sub">关联 ${info.rows.length} 个菜品 · 默认订货单日期提前一天 06:00</div>
+    <div class="field"><label>送货时间</label><input id="checkDeliveryInput" type="datetime-local" value="${cur}"></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveCheckDelivery('${fid}')">保存</button>
+    </div>`);
+}
+function saveCheckDelivery(fid) {
+  const v = $('checkDeliveryInput').value;
+  if (!v) { toast('请选择送货时间'); return; }
+  state.checkDelivery[fid] = v;
+  closeSheet(); toast('送货时间已更新'); render();
+}
+function openCheckDeliveryAll() {
+  const cur = state.checkDelivery[FOODS[0].id] || defaultDeliveryTime();
+  openSheet(`
+    <h4>整体修改送货时间</h4>
+    <div class="s-sub">统一应用到全部 ${FOODS.length} 项食材</div>
+    <div class="field"><label>送货时间</label><input id="checkDeliveryAllInput" type="datetime-local" value="${cur}"></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveCheckDeliveryAll()">应用到全部</button>
+    </div>`);
+}
+function saveCheckDeliveryAll() {
+  const v = $('checkDeliveryAllInput').value;
+  if (!v) { toast('请选择送货时间'); return; }
+  FOODS.forEach(f => { state.checkDelivery[f.id] = v; });
+  closeSheet(); toast('已统一修改 ' + FOODS.length + ' 项送货时间'); render();
+}
+function setCheckDishWeight(fid, did, v) {
+  const n = Number(v);
+  if (!(n > 0)) { toast('请输入正确的重量'); render(); return; }
+  state.checkDishWeights[fid + ':' + did] = n;
+  toast('重量已更新，总重量已自动汇总'); render();
+}
+function startAi() { state.sub = null; state.tab = 'menu'; openPage('ai'); }
+function runAi() {
+  if (state.points < 10) { toast('积分不足，请先充值'); return; }
+  closeSheet();
+  $('progress').classList.add('on');
+  $('pTxt').textContent = 'AI 正在生成菜单…';
+  $('pBar').style.width = '0%';
+  let p = 0;
+  const timer = setInterval(() => {
+    p += Math.random() * 22 + 8;
+    if (p > 100) p = 100;
+    $('pBar').style.width = p + '%';
+    if (p >= 100) {
+      clearInterval(timer);
+      setTimeout(() => {
+        $('progress').classList.remove('on');
+        state.points -= 10;
+        const now = new Date();
+        const ts = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+        state.pointLogs.push({ scene: 'AI 生成菜单', points: -10, time: ts });
+        state.aiDone = true;
+        state.aiMenuDishes = aiResultDishes().map(d => d.id);
+        state.aiMenuDates = Array.from(state.cfgDates).sort();
+        state.sub = 'aiMenu';
+        toast('已生成 ' + state.aiMenuDishes.length + ' 道菜 · 消耗 10 积分');
+        render();
+      }, 380);
+    }
+  }, 260);
+}
+function confirmDish(id) {
+  const d = DISHES.find(x => x.id === id);
+  d.state = '已配置';
+  toast('已保存配置，状态更新为已配置');
+  render();
+}
+function addSub(mode) {
+  const isStaff = mode === 'staff';
+  state.subMode = isStaff ? 'staff' : 'sub';
+  const roles = isStaff ? ['食堂管理人员', '厨师长', '核算助理人员'] : ['菜单操作', '订货操作', '只读'];
+  openSheet(`
+    <h4>${isStaff ? '添加食堂人员' : '添加子账号'}</h4>
+    <div class="s-sub">${isStaff ? '人员账号可用于食堂管理、菜单与订货操作' : '使用手机号作为登录账号，默认密码 123456'}</div>
+    <div class="field"><label>手机号</label><input id="subPhone" placeholder="请输入 11 位手机号" inputmode="numeric" maxlength="11"></div>
+    <div class="field"><label>姓名</label><input id="subName" placeholder="请输入姓名"></div>
+    <div class="field"><label>权限</label><select id="subRole">${roles.map(r => `<option>${r}</option>`).join('')}</select></div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="saveSub()">保存</button>
+    </div>`);
+}
+function saveSub() {
+  const phone = ($('subPhone').value || '').trim();
+  const name = ($('subName').value || '').trim() || '新成员';
+  const role = $('subRole').value;
+  if (!/^1[3-9]\d{9}$/.test(phone)) { toast('请输入正确的手机号'); return; }
+  if (state.subs.some(s => s.phone === phone)) { toast('该手机号已存在'); return; }
+  if (state.subs.length >= 5) { toast('一个食堂最多创建 5 个子账号'); return; }
+  state.subs.push({ phone, name, role, on: true });
+  closeSheet(); toast(state.subMode === 'staff' ? '食堂人员已添加' : '子账号已添加'); render();
+}
+function toggleSub(i) {
+  state.subs[i].on = !state.subs[i].on;
+  toast(state.subs[i].on ? '已启用' : '已停用'); render();
+}
+
+/* 启动 */
+render();
+</script>
+</body>
+</html>
