@@ -10,7 +10,7 @@
     --pri: #0070CC; --pri-d: #005BA8; --pri-soft: #E6F2FC;
     --orange: #FF6B35; --orange-soft: #FFF1EC;
     --bg: #F4F6F9; --card: #FFFFFF; --ink: #1F2329; --ink2: #33373C;
-    --muted: #646A73; --muted2: #8F959E; --line: #EEF0F2;
+    --muted: #515862; --muted2: #6E7681; --line: #EEF0F2;
     --green: #00B42A; --green-soft: #E8FFEA; --warn: #FFAB00; --warn-soft: #FFF7E6;
     --radius: 12px;
   }
@@ -24,6 +24,7 @@
     position: relative; width: 390px; height: 844px; background: var(--bg);
     border-radius: 30px; overflow: hidden; display: flex; flex-direction: column;
     box-shadow: 0 24px 70px rgba(15, 27, 45, .28);
+    isolation: isolate;
   }
   @media (max-width: 440px), (max-height: 860px) {
     body { display: block; background: var(--bg); }
@@ -51,33 +52,82 @@
   .screen { flex: 1; overflow-y: auto; padding: 0 14px 20px; -webkit-overflow-scrolling: touch; }
   .screen::-webkit-scrollbar { display: none; }
   .screen.home-mode {
-    background:
-      linear-gradient(180deg, rgba(244,246,249,.88) 0%, rgba(244,246,249,.94) 260px, rgba(244,246,249,.97) 430px, #F4F6F9 560px),
-      var(--home-bg, url("../hero-canteen.jpg")) center 18% / cover no-repeat;
+    background: linear-gradient(180deg, rgba(244,246,249,0) 0%, rgba(244,246,249,.35) 120px, rgba(244,246,249,.90) 190px, #F4F6F9 230px);
   }
+  /* 首页背景照片只铺顶部区域，内容区保持浅色不随背景变化 */
+  .phone.home-theme::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 210px; z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.32) 42%, rgba(255,255,255,.06) 78%, rgba(244,246,249,.55) 100%),
+      var(--home-bg, url("../hero-canteen.jpg")) center 22% / cover no-repeat;
+  }
+  .phone.app-theme::before {
+    content: ''; position: absolute; inset: -24px; z-index: -1;
+    /* 功能页面使用固定默认背景，不随首页换背景变化 */
+    background: url("../hero-canteen.jpg") center 16% / cover no-repeat;
+    filter: blur(var(--bg-blur, 32px));
+    opacity: .22;
+  }
+  .phone.no-home-img .home-head {
+    background: linear-gradient(180deg, #0B2942 0%, rgba(9,38,66,.94) 10%, rgba(4,52,96,.9) 58%, rgba(4,58,102,.72) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  }
+  .phone.no-home-img.home-theme::before,
+  .phone.no-home-img.app-theme::before { display: none; }
+  /* 简约白模式：首页头部与信息区改为浅色 */
+  .phone.home-light.home-theme .statusbar,
+  .phone.home-light.home-theme .navbar { background: #F6F8FA; color: var(--ink); }
+  .phone.home-light.home-theme .navbar .title { color: var(--ink); }
+  .phone.home-light.home-theme .navbar .back,
+  .phone.home-light.home-theme .navbar .right { color: var(--ink2); }
+  .phone.home-light .home-head {
+    background: linear-gradient(180deg, #F6F8FA 0%, #F6F8FA 76%, rgba(246,248,250,0) 100%);
+    -webkit-mask-image: none; mask-image: none;
+    padding-bottom: 10px;
+  }
+  .phone.home-light .hero.home-hero { color: var(--ink2); }
+  .phone.home-light .hero.home-hero::after { background: rgba(0,112,204,.06); }
+  .phone.home-light .hero.home-hero h2 { color: var(--ink); text-shadow: none; }
+  .phone.home-light .hero.home-hero .h-top { color: var(--muted2); opacity: 1; }
+  .phone.home-light .hero.home-hero .sub { color: var(--muted); opacity: 1; }
+  .phone.home-light .hero.home-hero .h-foot .pill { background: #EAF3FC; color: var(--pri); }
+  .phone.home-light .switch-pill { background: #EAF3FC; border-color: #D8E7F7; color: var(--pri); }
+  /* 菜单生成 / 订货单 / 我的菜单 / 餐厅数据统一背景（近白、简洁） */
+  .screen.app-page-bg {
+    background: linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(248,250,252,.90) 220px, #F6F8FA 520px);
+  }
+  .phone.app-theme .statusbar,
+  .phone.app-theme .navbar { background: #F6F8FA; color: var(--ink); }
+  .phone.app-theme .ai-steps-outer { background: linear-gradient(180deg, #EAF3FC, #F7FBFF); color: var(--ink); }
   /* 首页沉浸式头部：状态栏 / 导航与实景图连成整块 */
   .phone.home-theme .statusbar,
-  .phone.home-theme .navbar { background: #0B2942; color: #fff; }
-  .phone.home-theme .navbar .title { color: #fff; }
+  .phone.home-theme .navbar { background: transparent; color: var(--ink); }
+  .phone.home-theme .navbar .title { color: var(--ink); }
   .phone.home-theme .navbar .back,
-  .phone.home-theme .navbar .right { color: #fff; }
+  .phone.home-theme .navbar .right { color: var(--ink2); }
+  .phone.home-theme:not(.home-light) .hero.home-hero { color: var(--ink2); }
+  .phone.home-theme:not(.home-light) .hero.home-hero h2 { color: var(--ink); text-shadow: none; font-size: 20px; font-weight: 700; letter-spacing: .3px; margin-top: 6px; }
+  .phone.home-theme:not(.home-light) .hero.home-hero .h-top { color: var(--muted); opacity: 1; }
+  .phone.home-theme:not(.home-light) .hero.home-hero .h-top span:last-child {
+    background: rgba(255,255,255,.64); border-radius: 9px; padding: 1px 7px;
+  }
+  .phone.home-theme:not(.home-light) .hero.home-hero .sub { color: var(--muted); opacity: 1; }
+  .phone.home-theme:not(.home-light) .hero.home-hero .h-foot .pill {
+    background: rgba(255,255,255,.72); color: var(--ink2); text-shadow: none;
+    box-shadow: 0 2px 8px rgba(20,30,45,.08);
+  }
+  .phone.home-theme:not(.home-light) .switch-pill {
+    background: rgba(255,255,255,.72); border-color: rgba(255,255,255,.9); color: var(--ink2);
+    box-shadow: 0 2px 8px rgba(20,30,45,.08);
+  }
   .home-head {
-    margin: 0 -14px; padding-bottom: 46px;
-    background:
-      linear-gradient(180deg,
-        #0B2942 0%,
-        rgba(9,38,66,.92) 8%,
-        rgba(4,52,96,.68) 40%,
-        rgba(4,58,102,.58) 62%,
-        rgba(4,58,102,.26) 82%,
-        rgba(4,58,102,0) 100%),
-      var(--home-bg, url("../hero-canteen.jpg")) center 34% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+    margin: 0 -14px; padding-bottom: 20px;
+    background: none;
   }
   .hero.home-hero {
     margin: 0;
-    padding: 12px 16px 14px;
+    padding: 4px 16px 6px;
     background: none;
     box-shadow: none;
   }
@@ -85,12 +135,18 @@
     background: rgba(255,255,255,.10);
     width: 190px; height: 190px; right: -60px; top: -76px;
   }
-  .hero.home-hero h2 { text-shadow: 0 2px 10px rgba(0,20,40,.30); }
-  .hero.home-hero .h-foot { margin-top: 10px; }
+  .hero.home-hero h2 { font-size: 18px; margin-top: 4px; text-shadow: 0 1px 8px rgba(0,0,0,.42); }
+  .hero.home-hero .sub { margin-top: 1px; }
+  .phone.home-theme .hero.home-hero .h-top,
+  .phone.home-theme .hero.home-hero .sub,
+  .phone.home-theme .hero.home-hero .h-foot .pill { text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+  .hero.home-hero .h-foot { margin-top: 7px; }
   .hero.home-hero .h-foot .pill { background: rgba(255,255,255,.20); backdrop-filter: blur(4px); }
   .hero.home-hero .h-foot .pill.bg-pick { cursor: pointer; }
   /* 工作台背景选择 */
   .bg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .bg-white-prev { display: block; height: 92px; background: linear-gradient(180deg, #FFFFFF, #E8EEF5); }
+  .bg-blur-range { width: 100%; height: 26px; margin: 2px 0 0; accent-color: var(--pri); background: transparent; }
   .bg-item {
     position: relative; display: block; width: 100%; padding: 0; border: none; border-radius: 12px;
     overflow: hidden; background: #F7F8FA; text-align: left;
@@ -128,7 +184,7 @@
   .row { display: flex; align-items: center; gap: 10px; }
   .grow { flex: 1; min-width: 0; }
   .muted { color: var(--muted); font-size: 12px; }
-  .muted2 { color: var(--muted2); font-size: 11.5px; }
+  .muted2 { color: var(--muted2); font-size: 12px; }
   .price { color: var(--orange); font-weight: 600; font-variant-numeric: tabular-nums; }
   .divider { height: 1px; background: var(--line); margin: 10px 0; }
   .btn {
@@ -332,11 +388,136 @@
   /* 新手引导卡 */
   .guide-card { background: linear-gradient(135deg, #EAF4FE, #F4EEFF); border: 1px solid #D8E7F7; border-radius: 14px; padding: 13px 14px; }
   .guide-card h4 { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .guide-desc { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
   .guide-step { display: flex; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 7px; line-height: 1.5; }
   .guide-step b { color: var(--pri); font-weight: 600; }
   .guide-acts { display: flex; gap: 8px; margin-top: 11px; }
   .guide-acts button { flex: 1; height: 30px; border-radius: 8px; font-size: 12px; border: 1px solid #D3E1F0; background: #fff; color: var(--muted); }
   .guide-acts button.pri { background: var(--pri); border-color: var(--pri); color: #fff; }
+  /* 页面功能指引浮点 */
+  .guide-layer { position: absolute; inset: 0; pointer-events: none; z-index: 80; }
+  .guide-fab {
+    position: absolute; right: 12px; bottom: 116px; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid #D8E7F7; background: #fff; padding: 3px; box-sizing: border-box;
+    box-shadow: 0 6px 18px rgba(0, 112, 204, .35); pointer-events: auto;
+    touch-action: none; cursor: grab;
+  }
+  .guide-fab img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+  .guide-fab.edge { border-radius: 20px 0 0 20px; box-shadow: -4px 6px 16px rgba(0,112,204,.28); }
+  .guide-panel {
+    position: absolute; right: 12px; bottom: 166px; width: 82%; max-width: 320px;
+    background: #fff; border: 1px solid #D8E7F7; border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(20, 30, 45, .18); padding: 12px 14px; pointer-events: auto;
+    max-height: 58vh; overflow: auto;
+  }
+  .guide-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .guide-panel-title { font-size: 13.5px; font-weight: 600; }
+  .guide-x { background: none; border: none; font-size: 18px; line-height: 1; color: var(--muted2); padding: 0 2px; }
+  .guide-panel .guide-step { margin-top: 7px; }
+  .guide-panel-tip { margin-top: 9px; padding-top: 8px; border-top: 1px dashed #D8E7F7; font-size: 10.5px; color: var(--muted2); line-height: 1.5; }
+  /* 新手功能高亮引导 */
+  .tour-layer { position: absolute; inset: 0; z-index: 95; pointer-events: none; }
+  .tour-block { position: absolute; inset: 0; pointer-events: auto; }
+  .tour-hole {
+    position: absolute; border-radius: 14px; border: 2px solid #2F9BFF;
+    box-shadow: 0 0 0 9999px rgba(8, 20, 38, .62), 0 0 0 4px rgba(47, 155, 255, .25);
+    pointer-events: none; transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease;
+  }
+  .tour-tip {
+    position: absolute; left: 16px; right: 16px; background: #fff; border-radius: 16px;
+    padding: 14px; box-shadow: 0 16px 40px rgba(8, 20, 38, .3); pointer-events: auto;
+  }
+  .tour-tip-head { display: flex; align-items: center; justify-content: space-between; }
+  .tour-badge { font-size: 11px; font-weight: 600; color: var(--pri); background: var(--pri-soft); border-radius: 9px; padding: 2px 8px; }
+  .tour-skip { border: none; background: none; color: var(--muted2); font-size: 12px; padding: 2px 4px; }
+  .tour-tip-title { font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .tour-tip-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 5px; }
+  .tour-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .tour-acts .btn { flex: 1; height: 38px; font-size: 13px; }
+  /* 引导与小膳动画 */
+  .tour-tip { animation: tourTipIn .3s cubic-bezier(.2,.8,.3,1) both; }
+  .tour-hole { animation: tourHolePulse 1.8s ease-in-out infinite; }
+  @keyframes tourTipIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes tourHolePulse { 0%, 100% { border-color: #2F9BFF; } 50% { border-color: #7CC4FF; } }
+  .elf-layer {
+    position: absolute; inset: 0; z-index: 96; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(circle at 50% 36%, rgba(8,52,94,.94), rgba(3,20,38,.97));
+  }
+  .elf-layer.on { display: flex; animation: elfLayerIn .32s ease both; }
+  .elf-stage { width: 100%; padding: 0 26px; }
+  .elf-logo {
+    width: 104px; height: 104px; margin: 0 auto; border-radius: 50%; background: #fff; padding: 9px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.35);
+    animation: elfLogoIn .7s cubic-bezier(.18,.9,.3,1.25) both, elfGlow 2.2s .7s ease-in-out infinite;
+  }
+  .elf-logo img { display: block; width: 100%; height: 100%; object-fit: contain; animation: elfLogoFloat 2.8s 1s ease-in-out infinite; }
+  .elf-name { margin-top: 16px; font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 1px; animation: elfFade .5s .45s both; }
+  .elf-bubble2 {
+    margin: 14px auto 0; max-width: 300px; padding: 14px 16px; border-radius: 16px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.26);
+    color: #fff; font-size: 15px; font-weight: 600; line-height: 1.5; animation: elfFade .5s .6s both;
+  }
+  .elf-bubble2 small { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 400; color: rgba(255,255,255,.75); line-height: 1.6; }
+  .elf-start {
+    display: block; margin: 22px auto 0; width: 100%; max-width: 260px; height: 46px; border-radius: 23px;
+    border: none; background: #fff; color: var(--pri); font-size: 15px; font-weight: 700;
+    animation: elfFade .5s .75s both;
+  }
+  @keyframes elfLayerIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes elfLogoIn {
+    0% { opacity: 0; transform: scale(.2) translateY(36px) rotate(-12deg); }
+    60% { opacity: 1; transform: scale(1.08) rotate(3deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes elfGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(94,180,255,.5), 0 18px 40px rgba(0,0,0,.35); }
+    50% { box-shadow: 0 0 0 14px rgba(94,180,255,0), 0 18px 40px rgba(0,0,0,.35); }
+  }
+  @keyframes elfLogoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes elfFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  /* 引导前过渡动画 */
+  .tour-intro-stage { text-align: center; padding: 0 24px; }
+  .tour-intro-logo {
+    width: 88px; height: 88px; margin: 0 auto; border-radius: 50%; background: #fff; padding: 8px;
+    box-shadow: 0 16px 36px rgba(0,0,0,.35);
+    animation: elfLogoIn .6s cubic-bezier(.18,.9,.3,1.25) both, elfGlow 2s .6s ease-in-out infinite;
+  }
+  .tour-intro-logo img { display: block; width: 100%; height: 100%; object-fit: contain; animation: elfLogoFloat 2.2s .8s ease-in-out infinite; }
+  .tour-intro-txt { margin-top: 20px; font-size: 15px; color: rgba(255,255,255,.86); line-height: 1.7; animation: elfFade .45s .35s both; }
+  .tour-intro-txt b { display: block; margin-top: 2px; font-size: 20px; color: #fff; }
+  .tour-intro-load { width: 160px; height: 4px; margin: 22px auto 0; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; animation: elfFade .4s .5s both; }
+  .tour-intro-load span { display: block; height: 100%; width: 100%; border-radius: 2px; background: #6FC0FF; transform-origin: left; animation: tourIntroLoad 2s linear both; }
+  @keyframes tourIntroLoad { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* 菜单生成步骤总览：固定在导航栏下方，不随内容滚动 */
+  .ai-steps-outer {
+    display: none; flex: 0 0 auto; padding: 4px 14px 6px; background: linear-gradient(180deg, #EAF3FC, #F7FBFF); z-index: 36;
+    border-bottom: 1px solid #E1EAF4; box-shadow: 0 3px 10px rgba(20, 30, 45, .05);
+  }
+  .ai-steps-outer.on { display: block; }
+  /* 数据导入新手说明 */
+  .import-done { text-align: center; padding: 2px 0; }
+  .import-done-logo {
+    width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: #fff; padding: 6px;
+    box-shadow: 0 10px 24px rgba(0,112,204,.18);
+    animation: importPop .55s cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  .import-done-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .import-done-title { margin-top: 12px; font-size: 17px; font-weight: 700; animation: importFadeUp .5s .15s both; }
+  .import-done-sub { margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.6; animation: importFadeUp .5s .25s both; }
+  .import-list .list-row { animation: importFadeUp .5s both; }
+  .import-coach { animation: importFadeUp .5s both; }
+  @keyframes importPop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
+  @keyframes importFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .import-coach {
+    margin-top: 12px; padding: 11px 12px; border-radius: 12px;
+    background: linear-gradient(135deg, #EAF4FE, #F4EEFF); border: 1px solid #D8E7F7;
+  }
+  .import-coach-badge { display: inline-block; font-size: 10.5px; font-weight: 600; color: var(--pri); background: #fff; border-radius: 8px; padding: 2px 7px; }
+  .import-coach-title { font-size: 13px; font-weight: 600; margin-top: 7px; }
+  .import-coach-desc { font-size: 11.8px; color: var(--muted); line-height: 1.6; margin-top: 4px; }
+  .import-ack { animation: ackPulse 1.6s infinite; }
+  @keyframes ackPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 112, 204, .35); } 50% { box-shadow: 0 0 0 6px rgba(0, 112, 204, 0); } }
   /* 未配置提示 */
   .watermark-card {
     position: relative; overflow: hidden; border-radius: 14px; padding: 22px 16px;
@@ -368,9 +549,28 @@
     display: inline-flex; align-items: center; gap: 3px;
   }
   .like-dot.on { color: var(--pri); background: var(--pri-soft); }
+  .fav-star {
+    position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(20,30,45,.1);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; color: #C9CDD4; z-index: 2;
+  }
+  .fav-star.on { color: #FF9F1C; }
+  .fav-btn {
+    flex: none; width: 28px; height: 28px; border: none; border-radius: 50%; background: #F5F6F8;
+    color: #C9CDD4; font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .fav-btn.on { background: #FFF7E6; color: #FF9F1C; }
   .sync-toggle {
     width: 26px; height: 26px; border: none; border-radius: 50%; background: #E8FFEA;
     color: #00B42A; display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .sync-toggle.attn { animation: syncShake 2.4s ease-in-out infinite; }
+  @keyframes syncShake {
+    0%, 70%, 100% { transform: translateX(0); }
+    75% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+    85% { transform: translateX(-2px); }
+    90% { transform: translateX(2px); }
   }
   .tiles-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .tile-big {
@@ -383,6 +583,23 @@
   .tile-big .td { font-size: 11px; color: var(--muted2); margin-top: -4px; line-height: 1.45; }
   .tile-big.lock { opacity: .68; }
   .tile-big.lock .tn::after { content: ' 🔒'; font-size: 11px; }
+  /* 首页功能栏：两列布局，订货单整行 */
+  .tiles-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile-big.func-tile { padding: 12px; gap: 5px; border-radius: 12px; }
+  .tile-big.func-tile .ti { width: 34px; height: 34px; border-radius: 9px; font-size: 18px; }
+  .func-tile .ft-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .func-tile .ft-sub { font-size: 10.5px; color: var(--muted2); line-height: 1.3; min-height: 14px; }
+  .func-tile .ft-cta { font-size: 11px; color: var(--pri); font-weight: 600; }
+  .tile-big.func-wide { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+  .func-wide .ft-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .func-wide .ft-cta { margin-left: auto; flex: 0 0 auto; }
+  .tile-big.menu-primary {
+    background: linear-gradient(150deg, #EAF4FE, #F8FBFF);
+    border: 1px solid #D8E7F7; box-shadow: 0 4px 14px rgba(0,112,204,.08);
+  }
+  .screen.home-mode .tile-big.func-tile { padding: 12px; gap: 5px; }
+  .screen.home-mode .tile-big.func-tile .ti { width: 34px; height: 34px; font-size: 18px; }
+  .screen.home-mode .tile-big.func-wide { padding: 12px 14px; gap: 12px; }
   /* 工作台 */
   .hero {
     margin: 4px 0 0; padding: 16px; border-radius: 16px; color: #fff; position: relative; overflow: hidden;
@@ -412,6 +629,12 @@
   .quick .qi {
     width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px;
   }
+  /* 首页紧凑：上次操作 / 功能栏 / 餐厅数据一屏展示 */
+  .screen.home-mode .sec { margin-top: 10px; }
+  .screen.home-mode .tile-big { padding: 12px 12px 10px; gap: 6px; }
+  .screen.home-mode .tile-big .ti { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
+  .screen.home-mode .quick button { padding: 10px 4px 8px; }
+  .screen.home-mode .quick .qi { width: 34px; height: 34px; font-size: 16px; }
   /* 今日菜单 */
   .dish-line { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
   .dish-line + .dish-line { border-top: 1px solid var(--line); }
@@ -444,6 +667,42 @@
   .phone.with-tabbar .pagedock.at-bottom { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
   .screen.with-dock { padding-bottom: 178px; }
   .screen.with-dock.slim-dock { padding-bottom: 118px; }
+  .screen.with-dock.ai-exist-pad { padding-bottom: 228px; }
+  .screen.with-dock.ai-tools-pad { padding-bottom: 238px; }
+  .screen.with-dock.ai-tools-pad.ai-exist-pad { padding-bottom: 288px; }
+  .ai-step-last {
+    font-style: normal; font-size: 9px; font-weight: 600; color: var(--pri);
+    background: #EAF4FE; border-radius: 6px; padding: 1px 3px; margin-left: 3px;
+  }
+  .ai-step-arrow { color: var(--muted2); font-size: 12px; line-height: 1; flex: 0 0 auto; }
+  .ai-util { display: flex; gap: 6px; margin-bottom: 8px; }
+  .ai-util button {
+    flex: 1; height: 30px; border: 1px solid var(--line); background: #fff;
+    border-radius: 8px; font-size: 11px; color: var(--muted);
+  }
+  .gesture-bar {
+    position: absolute; right: 12px; bottom: 20px; display: none; gap: 8px; z-index: 70;
+  }
+  .gesture-bar.on { display: flex; }
+  .gesture-bar button {
+    height: 30px; padding: 0 12px; border-radius: 15px; border: none;
+    background: rgba(31,35,41,.72); color: #fff; font-size: 11.5px;
+    display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 12px rgba(15,27,45,.18);
+  }
+  .gesture-bar button:active { background: rgba(31,35,41,.9); }
+  .phone.mini-closing { animation: miniClose .3s ease forwards; }
+  @keyframes miniClose { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(.86); opacity: 0; } }
+  .ai-resume-card { background: linear-gradient(135deg, #EAF4FE, #F7FBFF); border: 1px solid #D8E7F7; }
+  /* 菜单生成：当前周期已生成菜单提示 */
+  .ai-exist-hint {
+    display: flex; align-items: center; gap: 7px; margin-bottom: 8px; padding: 8px 10px;
+    border-radius: 10px; font-size: 12px; cursor: pointer;
+    background: #EAF4FE; border: 1px solid #D8E7F7; color: #1B5E9E;
+  }
+  .ai-exist-hint.pending { background: #EAF4FE; border-color: #C9E0F7; color: #1B5E9E; }
+  .ai-exist-hint .dot { width: 6px; height: 6px; border-radius: 50%; background: #2E9BF0; flex: none; }
+  .ai-exist-hint.pending .dot { background: #2E9BF0; }
+  .ai-exist-hint .ai-exist-link { font-weight: 600; }
   .dock3 { display: flex; gap: 8px; }
   .dock3 .btn { flex: 1; min-width: 0; height: 44px; font-size: 14px; padding: 0 6px; }
   /* 底部 Tab 中间大按钮 */
@@ -483,13 +742,39 @@
   .order-foot {
     position: absolute; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--line);
     padding: 9px 14px; display: flex; align-items: center; gap: 12px;
+    z-index: 46; box-shadow: 0 -6px 16px rgba(20,30,45,.06);
   }
-  .phone.no-tabbar .order-foot { bottom: 0; }
+  .phone.no-tabbar .order-foot { bottom: 0; padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px)); }
+  /* 页面底部固定操作栏 */
+  .fixed-action {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 46;
+    padding: 9px 14px calc(9px + env(safe-area-inset-bottom, 0px));
+    background: #fff; border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 16px rgba(20,30,45,.06);
+  }
+  .phone.with-tabbar .fixed-action { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  .screen.fab-pad { padding-bottom: 100px; }
   /* 我的 */
   .me-hero { background: linear-gradient(135deg, #005BA8, #0070CC); color: #fff; border-radius: 16px; padding: 18px 16px; display: flex; gap: 12px; align-items: center; }
   .avatar { width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-size: 22px; }
   .list-row { display: flex; align-items: center; gap: 10px; padding: 13px 0; font-size: 13.5px; }
   .list-row + .list-row { border-top: 1px solid var(--line); }
+  .name-edit { background: none; border: none; color: var(--muted2); font-size: 13px; line-height: 1; padding: 2px; }
+  .name-edit:active { color: var(--pri); }
+  .shared-name-input { width: 100%; min-width: 120px; height: 28px; border: 1px solid var(--pri); border-radius: 6px; padding: 0 6px; font-size: 13px; font-weight: 600; }
+  .meal-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .meal-pick-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 14px 8px; border-radius: 12px; border: 1px solid #E5E9EF; background: #fff;
+    font-size: 13.5px; color: var(--ink2);
+  }
+  .meal-pick-btn .emoji { font-size: 22px; line-height: 1; }
+  .meal-pick-btn:active { border-color: var(--pri); background: var(--pri-soft); }
+  .list-row.just-saved {
+    margin: 0 -12px; padding-left: 12px; padding-right: 12px;
+    background: linear-gradient(90deg, #EAF4FE, #F7FBFF);
+    box-shadow: inset 3px 0 0 var(--pri);
+  }
   .list-row .lf { font-size: 17px; width: 22px; text-align: center; }
   .list-row .v { color: var(--muted2); font-size: 12.5px; }
   .chev { color: #C9CDD4; font-size: 15px; }
@@ -502,10 +787,16 @@
   }
   .sheet.on { transform: none; }
   .sheet.tall { height: 84%; overflow-y: auto; }
+  .sheet.tall .sheet-acts-pin {
+    position: sticky; bottom: 0; z-index: 3;
+    background: #fff; padding-top: 10px;
+    box-shadow: 0 -10px 14px rgba(255,255,255,.95);
+  }
   .page-tabs { display: flex; background: #E9EDF3; border-radius: 10px; padding: 3px; }
   .page-tabs button { flex: 1; height: 32px; border: none; background: none; border-radius: 8px; font-size: 13px; color: var(--muted); }
   .page-tabs button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .sheet h4 { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+  .sheet-help { width: 28px; height: 28px; flex: 0 0 auto; border: none; border-radius: 50%; background: var(--pri-soft); color: var(--pri); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
   .sheet .s-sub { font-size: 12px; color: var(--muted2); margin-bottom: 14px; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
@@ -547,9 +838,17 @@
 <div class="phone" id="phone">
   <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ 100%</span></div>
   <div class="navbar" id="navbar"></div>
+  <div class="ai-steps-outer" id="aiStepsBar"></div>
   <main class="screen" id="screen"></main>
   <nav class="tabbar" id="tabbar"></nav>
   <div class="pagedock" id="pagedock"></div>
+  <div class="gesture-bar" id="gestureBar">
+    <button onclick="gestureBack()">← 手势:返回</button>
+    <button onclick="gestureClose()">✕ 手势:退出</button>
+  </div>
+  <div class="guide-layer" id="guideLayer"></div>
+  <div class="tour-layer" id="tourLayer"></div>
+  <div class="elf-layer" id="elfLayer"></div>
   <div class="mask" id="mask" onclick="closeSheet()"></div>
   <div class="sheet" id="sheet"></div>
   <div class="progress" id="progress">
@@ -687,11 +986,22 @@ const MENUS = (() => {
 /* ============ 状态 ============ */
 const DT_TYPES = ['热菜主菜', '热菜半荤', '热菜素菜', '汤羹汤品', '清爽凉菜', '主食'];
 const MEAL_TIMES = ['早餐', '午餐', '晚餐', '夜宵'];
+const AI_STEP_NAMES = ['餐型餐次', '菜单框架', '食材配额', '菜单生成'];
+const AI_DRAFT_KEY = 'ss_h5_ai_draft_v1';
+const AI_LAST_OP_KEY = 'ss_h5_ai_last_op_v1';
+const AI_LAST_PAGE_KEY = 'ss_h5_ai_last_page_v1';
+const AI_LAST_OP_HIDDEN_KEY = 'ss_h5_ai_last_op_hidden_v1';
 const DEPTS = ['热菜', '冷荤', '面点', '现场制作', '库房部'];
-const DT_DEPT = { '热菜主菜': '热菜', '热菜半荤': '热菜', '热菜素菜': '热菜', '汤羹汤品': '现场制作', '清爽凉菜': '冷荤', '主食': '面点', '库房物料': '库房部' };
+const DT_DEPT = { '热菜主菜': '热菜', '热菜主荤': '热菜', '热菜半荤': '热菜', '热菜素菜': '热菜', '汤羹汤品': '现场制作', '汤/自制饮品类': '现场制作', '清爽凉菜': '冷荤', '凉菜': '冷荤', '酱货': '冷荤', '轻食': '冷荤', '酱菜': '冷荤', '水果/酸奶': '其他', '流食': '面点', '蛋类': '现场制作', '主食': '面点', '杂粮': '面点', '中西点': '面点', '风味': '现场制作', '饮料': '现场制作', '库房物料': '库房部' };
 function dishDept(d) { return (d && d.dept) || DT_DEPT[d && d.type] || '热菜'; }
 const GEN_QUOTA_TYPES = ['热菜主菜', '热菜半荤', '热菜素菜', '清爽凉菜', '主食', '汤羹汤品', '库房物料'];
 const GEN_QUOTA_QTY = { '热菜主菜': 2, '热菜半荤': 2, '热菜素菜': 2, '清爽凉菜': 1, '主食': 1, '汤羹汤品': 1, '库房物料': 0 };
+/* 菜品配额可添加的类型范围 */
+const QUOTA_TYPE_OPTIONS = [
+  '热菜主荤', '热菜半荤', '热菜素菜', '汤/自制饮品类', '凉菜', '酱货', '轻食', '酱菜',
+  '水果/酸奶', '流食', '蛋类', '主食', '杂粮', '中西点', '风味', '饮料',
+  '热菜主菜', '清爽凉菜', '汤羹汤品', '库房物料'
+];
 /* 每个餐次的菜品类型数量（对齐 PC 端配置项） */
 const MEAL_DEFAULT_QTY = {
   '早餐': { '热菜主菜': 0, '热菜半荤': 1, '热菜素菜': 1, '汤羹汤品': 1, '清爽凉菜': 0, '主食': 2 },
@@ -750,7 +1060,9 @@ const FUTURE_SYSTEMS = [
 ];
 
 const state = {
-  tab: 'home', sub: null, meal: '零点餐', canteenIdx: 0, homeBg: 'canteen', canteenCollapse: {},
+  tab: 'home', sub: null, meal: '零点餐', canteenIdx: 0, homeBg: 'white',
+  bgBlur: 32,
+  canteenCollapse: {},
   menuDates: new Set(weekDaysOf(1).map(d => dkey(d))), calOffset: 1, menuMeal: '全部', menuType: '全部',
   orderDate: 0, points: 10000, aiDays: 1,
   orderQty: Object.fromEntries(FOODS.map(f => [f.id, f.qty])),
@@ -768,12 +1080,14 @@ const state = {
   qtyMeal: JSON.parse(JSON.stringify(MEAL_DEFAULT_QTY)),
   quotaMeal: JSON.parse(JSON.stringify(QUOTA_DEFAULT)),
   fixedMeal: { '早餐': new Set(), '午餐': new Set(['主食']), '晚餐': new Set(), '夜宵': new Set() },
-  received: {}, orderDone: new Set(), orderDeleted: new Set(), orderShareSel: new Set(), subs: SUBS.slice(),
+  received: {}, orderDone: new Set(), orderDeleted: new Set(), orderWeeks: new Set(), orderShareSel: new Set(), subs: SUBS.slice(),
   checkDishWeights: {}, checkDelivery: {}, checkOrderDate: '', checkDeliveryOpen: new Set(), funcLikes: new Set(), recLikes: new Set(),
+  favMenus: (() => { try { return new Set(JSON.parse(localStorage.getItem('ss_h5_fav_menus') || '[]')); } catch (e) { return new Set(); } })(),
   aiMenuDishes: [], aiMenuDates: [], aiMeals: null, aiMealsType: '',
   cfWeek: 1, cfDate: '全部', cfMeal: '全部', cfType: '全部',
   aiDate: '全部', aiMeal: '全部', aiType: '全部', aiFilterCollapse: true,
-  menuTab: 'hist', menuSubTab: 'mine', recIndustry: 'finance', recQty: '全部', recMeal: '全部', myMenuWeek: 1, myMenuDay: 0, myMenuMeal: '午餐', myMenuDept: '全部', myCollapse: true, libMeal: '全部', libQ: '',
+  menuTab: 'hist', menuSubTab: 'mine', recIndustry: 'finance', recQty: '全部', recMeal: '全部', recTab: 'all', recFavQ: '', myMenuWeek: 1, myMenuDay: 0, myMenuMeal: '午餐', myMenuDept: '全部', myCollapse: true, libMeal: '全部', libType: '全部', libTab: 'all', libQ: '',
+  favDishes: (() => { try { return new Set(JSON.parse(localStorage.getItem('ss_h5_fav_dishes') || '[]')); } catch (e) { return new Set(); } })(),
   sharedMenuDay: 0, sharedMenuMeal: '午餐', orderTab: 'main',
   menuQStatus: '全部', menuQKw: '', menuQDates: new Set(), menuQCalWeek: 0, menuMoreLimit: 10, menuQOpen: false,
   recApplyCells: new Set(), recApplyType: 'frame', recApplyMeal: '零点餐', recSheetDept: '全部',
@@ -786,13 +1100,35 @@ const state = {
   wizStep: 0,
   cfgDone: {}, cfgSkip: {},
   wiz: { name: '', address: '', mealTypes: [], combos: {}, dishCfg: {} },
-  myDishes: [], aiStep: 1, dishStep: 1, ordersGenerated: false, orderSuccessWeek: 1, aiSavedWeek: 1,
+  myDishes: [], aiStep: 1, aiLastStep: 1, aiResumeStep: 0, aiVisited: false, dishStep: 1, ordersGenerated: false, orderSuccessWeek: 1, aiSavedWeek: 1,
+  aiJustSaved: false, aiJustConfirmed: false, menuHighlightWeek: null,
   privacy: { rec: true, msg: true, loc: false },
   sampleCat: 'finance', recMenuId: '', recMenuDay: 0, recMenuMeal: '午餐',
   importStats: null,
   guideClosed: {},
+  guidePanel: false, guidePage: '',
+  guideSeen: (() => {
+    try { return JSON.parse(localStorage.getItem('ss_h5_guide_seen_v1') || '{}') || {}; } catch (e) { return {}; }
+  })(),
   guidesNever: (() => {
     try { return JSON.parse(localStorage.getItem('ss_h5_guides_v1') || '{}') || {}; } catch (e) { return {}; }
+  })(),
+  tour: null,
+  demoNewGuide: false,
+  tourDonePage: '',
+  lastRenderPage: '',
+  /* 新手高亮引导：仅在本次会话内记录，刷新/重新登录后重新引导 */
+  tourSeen: {},
+  homeElfIntroState: 0,
+  tourIntroPending: '',
+  guideFab: (() => {
+    try { const v = JSON.parse(localStorage.getItem('ss_h5_guide_fab') || 'null'); return v && typeof v.top === 'number' ? v : null; } catch (e) { return null; }
+  })(),
+  guideFabHidden: (() => {
+    try { return localStorage.getItem('ss_h5_guide_fab_hidden') === '1'; } catch (e) { return false; }
+  })(),
+  guidePanelOff: (() => {
+    try { return localStorage.getItem('ss_h5_guide_panel_off') === '1'; } catch (e) { return false; }
   })()
 };
 
@@ -802,9 +1138,176 @@ const WIZ_STEPS = [
   { key: 'mealPlan', title: '餐次与餐标', desc: '按餐型选择餐次，并填写餐标与就餐人数', tip: '完成后自动导入 1W+ 菜品、食材与行业菜单数据' }
 ];
 const GUIDE_DEFS = {
-  ai: { title: '菜单生成 · 新手引导', steps: ['按餐厅配置与日历自动排菜', '生成后自动写入菜单，可直接确认订货单'] },
-  menu: { title: '我的菜单 · 新手引导', steps: ['在「我的菜单」查看已生成菜单', '在基础信息进入「行业菜单库」查看各行业菜单', '点击菜单可查看菜品与食材信息'] },
-  order: { title: '订货单 · 新手引导', steps: ['菜单确认后生成每天的订货单', '可分享给供应商并修改送货时间', '收货后在订货前食材核对中确认数量'] }
+  home: {
+    title: '工作台 · 功能指引',
+    desc: '登录后先看这里：了解餐厅情况，按顺序完成开菜单和订货。',
+    steps: [
+      '顶部看当前餐厅和配置状态，点餐厅名可切换餐厅。',
+      '「餐厅数据」里维护我的餐厅、食材库、菜品库和行业菜单库。',
+      '「菜单生成」按 4 步自动排好一周菜单。',
+      '「我的菜单」检查并确认菜单，确认后进入「订货单」。',
+      '「订货单」按天确认要买的食材，并分享给供应商。'
+    ]
+  },
+  ai: {
+    title: '菜单生成 · 功能指引',
+    desc: '不用手工排菜，按 4 步就能生成一周菜单。',
+    steps: [
+      '第 1 步「餐型餐次」：选零点餐或自助餐，再点要排菜的日期（不能跨周）。',
+      '第 2 步「菜单框架」：按部门填每餐要几个菜，例如热菜 2 个、主食 1 个。',
+      '第 3 步「食材配额」：按餐次确认本周食材用量，不会算可直接用默认值。',
+      '第 4 步「菜单生成」：检查无误后点生成，生成后可暂存到我的菜单。'
+    ]
+  },
+  menu: {
+    title: '我的菜单 · 功能指引',
+    desc: '在这里检查每周菜单，确认后就能生成每天的订货单。',
+    steps: [
+      '顶部切换「我的菜单」和「分享的菜单」。',
+      '按周、日期、餐次查看菜单，点「查询」可展开更多条件。',
+      '点菜单里的菜品，可查看用了哪些食材。',
+      '检查无误后点底部「确认菜单」，确认后即可订货。'
+    ]
+  },
+  orderHub: {
+    title: '订货单 · 功能指引',
+    desc: '在这里按天确认要买的食材，并分享给供应商。',
+    steps: [
+      '顶部切换「订货单」和「分享的订货单」。',
+      '点「订货确认」，选择日期查看当天要买的食材。',
+      '点右上角「分享」把订货单发给供应商。',
+      '收货后在「订货前食材核对」里确认到货数量。'
+    ]
+  },
+  dishLib: {
+    title: '菜品库 · 功能指引',
+    desc: '管理餐厅卖什么菜、每份用多少食材。',
+    steps: [
+      '顶部搜索菜品名称，或按餐型筛选。',
+      '点菜品可查看并修改食材用量和菜品类型。',
+      '右下角「＋」可以新增菜品。'
+    ]
+  },
+  foodlib: {
+    title: '食材库 · 功能指引',
+    desc: '管理进货食材、价格和供应商。',
+    steps: [
+      '顶部搜索食材名称、规格或供应商。',
+      '按分类和状态筛选，快速找到要看的食材。',
+      '点食材查看详情、修改价格或设置停售。',
+      '右上角「导入」支持从微信聊天文件导入食材。'
+    ]
+  },
+  canteen: {
+    title: '我的餐厅 · 功能指引',
+    desc: '维护餐厅资料和开餐规则，修改后立即生效。',
+    steps: [
+      '先看餐厅档案，确认餐厅名称、地址和营业状态。',
+      '点右上角「编辑」修改餐厅名称、负责人、电话和地址。',
+      '在「餐型配置」里维护餐型、餐次、人数和餐标。',
+      '在「餐厅人员」里邀请员工并设置权限。'
+    ]
+  },
+  industry: {
+    title: '行业菜单库 · 功能指引',
+    desc: '参考同行的周菜单，喜欢的可以直接应用到自己的菜单。',
+    steps: [
+      '先选行业，再按餐型和周菜品数量筛选。',
+      '点菜单可查看每天的菜品和食材。',
+      '点「应用菜单」可整周应用或选择日期餐次应用。'
+    ]
+  },
+  me: {
+    title: '我的 · 功能指引',
+    desc: '在这里管理账号、身份和常用设置。',
+    steps: [
+      '顶部查看当前账号和所属餐厅。',
+      '「身份切换」可在餐厅方和供应商之间切换。',
+      '「我要反馈」「版本更新」可提交建议和查看新功能。',
+      '底部可退出登录；小膳也可在这里重新打开。'
+    ]
+  },
+  subs: {
+    title: '餐厅人员 · 功能指引',
+    desc: '在这里添加员工，并管理他们的使用权限。',
+    steps: [
+      '点右上角「添加」可新增员工账号。',
+      '点员工可修改姓名、手机号和角色。',
+      '点「分享邀请」可把餐厅邀请发给同事。',
+      '员工可随时启用或停用。'
+    ]
+  },
+  aiSaved: {
+    title: '暂存成功 · 功能指引',
+    desc: '菜单已暂存到我的菜单，还需要确认后才会生成订货单。',
+    steps: [
+      '暂存只是保存菜单，不会生成订货单。',
+      '我的菜单路径：工作台 →「我的菜单」，进入后检查整周菜单。',
+      '我的订货单路径：工作台 →「订货单」，查看每天要买的食材。',
+      '在「我的菜单」确认菜单后，系统才会生成订货单。'
+    ]
+  },
+  orderSuccess: {
+    title: '确认成功 · 功能指引',
+    desc: '菜单已确认，每天的订货单已自动生成。',
+    steps: [
+      '确认后菜单不能再随意修改。',
+      '我的菜单路径：工作台 →「我的菜单」，查看已确认菜单。',
+      '我的订货单路径：工作台 →「订货单」，查看每天要买的食材。',
+      '需要供应商送货时，可在订货单里分享。'
+    ]
+  },
+  comingSoon: {
+    title: '敬请期待 · 功能指引',
+    desc: '这里展示计划中的新功能，可点赞告诉我们优先开发什么。',
+    steps: [
+      '点功能卡片可以点赞。',
+      '点赞越多，功能会优先安排。',
+      '有新建议可在「我的 → 我要反馈」提交。'
+    ]
+  }
+};
+const AI_STEP_GUIDES = {
+  1: {
+    title: '菜单生成 · 第 1 步 · 餐型餐次',
+    desc: '先选餐型，再选这一周要排菜的日期。',
+    steps: [
+      '选餐型：零点餐或自助餐。',
+      '用左右箭头切换周次，只能选择同一周内的日期。',
+      '点周一到周日选择要排菜的日期，默认周一至周五。',
+      '完成后点「下一步：菜单框架」。'
+    ]
+  },
+  2: {
+    title: '菜单生成 · 第 2 步 · 菜单框架',
+    desc: '决定每餐上几道菜，并设置早餐是否固定。',
+    steps: [
+      '「菜品配额」按部门列出菜品类型，可点「＋ 添加类型」新增、点行尾 × 删除，用加减号设置每餐数量。',
+      '可设置菜品重复间隔天数，避免同一道菜连着出现。',
+      '「早餐固定餐」可开启并选择固定菜品，也可按天取消。',
+      '确认后点底部「下一步：食材配额」。'
+    ]
+  },
+  3: {
+    title: '菜单生成 · 第 3 步 · 食材配额',
+    desc: '按餐次确认本周食材总量，系统会按菜单自动算出建议值。',
+    steps: [
+      '上方切换早餐、午餐、晚餐。',
+      '用加减号调整每种食材本周用量。',
+      '下方可查看本周合计，不会算就直接用默认值。',
+      '确认后点底部「下一步：菜单生成」。'
+    ]
+  },
+  4: {
+    title: '菜单生成 · 第 4 步 · 菜单生成',
+    desc: '最后检查配置，确认后生成整周菜单。',
+    steps: [
+      '先核对前面的日期、菜品数量和食材配额。',
+      '点「生成菜单」开始生成。',
+      '生成后可进入生成菜单页面查看菜品。',
+      '确认无误后暂存到我的菜单，再到「我的菜单」确认并生成订货单。'
+    ]
+  }
 };
 /* 推荐菜单（按行业，每类 10 个） */
 const REC_INDUSTRIES = [
@@ -876,10 +1379,9 @@ function toggleSharedIntro(key) {
 function importBannerHtml(key, label, html) {
   const collapsed = sharedIntroCollapsed(key);
   if (collapsed) {
-    return `<div style="padding:2px 2px 0"><div class="row" style="cursor:pointer" onclick="toggleSharedIntro('${key}')">
-      <div class="grow" style="font-size:12px;font-weight:600;color:var(--muted2)">${label}</div>
-      <button style="background:none;border:none;padding:6px 4px;font-size:14px;color:var(--muted2);line-height:1">▸</button>
-    </div></div>`;
+    return `<div style="display:flex;justify-content:flex-end;margin:0 2px -6px">
+      <button style="background:none;border:none;padding:4px 4px;font-size:14px;color:var(--muted2);line-height:1" title="展开提示" onclick="toggleSharedIntro('${key}')">▸</button>
+    </div>`;
   }
   return `<div class="card" style="background:#E8FFEA;border:1px solid #CBEFD5;font-size:12px;color:#1B6B3C;line-height:1.6">
     <div class="row" style="cursor:pointer" onclick="toggleSharedIntro('${key}')">
@@ -915,23 +1417,37 @@ function showImportDone() {
   const s = state.importStats;
   if (!s) return;
   openSheet(`
-    <h4>餐厅已创建 · 数据自动导入完成</h4>
-    <div class="s-sub">已为新餐厅初始化以下数据，可直接开始生成菜单</div>
-    <div class="card" style="padding:0 12px">
-      <div class="list-row"><div class="dish-thumb" style="background:#FFF1EC">🍲</div>
+    <div class="import-done">
+      <div class="import-done-logo"><img src="../logo-shangshan.png" alt="小膳"></div>
+      <div class="import-done-title">已经帮你创建好了餐厅的基础数据</div>
+      <div class="import-done-sub">菜品、食材和行业菜单都已准备好，可直接开始使用</div>
+    </div>
+    <div class="card import-list" style="padding:0 12px;margin-top:12px">
+      <div class="list-row" style="animation-delay:.12s"><div class="dish-thumb" style="background:#FFF1EC">🍲</div>
         <div class="grow"><div style="font-weight:600">菜品数据</div><div class="muted2">含菜品类型、食材用量与成本</div></div>
         <span class="tag green">${s.dishes.toLocaleString()} 道</span></div>
-      <div class="list-row"><div class="dish-thumb" style="background:#E8FFEA">🥬</div>
+      <div class="list-row" style="animation-delay:.24s"><div class="dish-thumb" style="background:#E8FFEA">🥬</div>
         <div class="grow"><div style="font-weight:600">食材数据</div><div class="muted2">含供应商、规格与参考价</div></div>
         <span class="tag green">${s.foods.toLocaleString()} 项</span></div>
-      <div class="list-row"><div class="dish-thumb" style="background:#E6F2FC">🗂</div>
+      <div class="list-row" style="animation-delay:.36s"><div class="dish-thumb" style="background:#E6F2FC">🗂</div>
         <div class="grow"><div style="font-weight:600">行业菜单</div><div class="muted2">金融 / 医院 / 政企常用周菜单</div></div>
         <span class="tag green">${s.menus} 套</span></div>
     </div>
-    <div style="display:flex;gap:10px;margin-top:16px">
-      <button class="btn" onclick="closeSheet()">先逛逛</button>
-      <button class="btn" onclick="closeSheet();startAi()">去生成菜单</button>
+    <div class="import-coach" style="animation-delay:.48s">
+      <span class="import-coach-badge">开始之前 · 数据说明</span>
+      <div class="import-coach-title">这些数据是系统自动提供的参考数据</div>
+      <div class="import-coach-desc">可随时按餐厅实际情况修改；点击「我知道了」后，小膳带你快速了解工作台。</div>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn import-ack" onclick="ackImportDone()">我知道了</button>
     </div>`);
+}
+function ackImportDone() {
+  state.tourSeen.importIntro = true;
+  try { localStorage.setItem('ss_h5_tour_seen_v2', JSON.stringify(state.tourSeen)); } catch (e) {}
+  closeSheet();
+  state.tab = homeTab(); state.sub = null;
+  render();
 }
 function comboKeys() { return Object.keys(state.wiz.combos || {}); }
 function pendingNextCount() {
@@ -979,6 +1495,7 @@ function guideHTML(id) {
   const g = GUIDE_DEFS[id];
   return `<div class="sec"><div class="guide-card">
     <h4>💡 ${g.title}</h4>
+    ${g.desc ? `<div class="guide-desc">${g.desc}</div>` : ''}
     ${g.steps.map((s, i) => `<div class="guide-step"><b>${i + 1}</b><span>${s}</span></div>`).join('')}
     <div class="guide-acts">
       <button onclick="closeGuide('${id}',false)">本次关闭</button>
@@ -990,14 +1507,478 @@ function guideQuestion(id) {
   if (!state.guidesNever[id] || guideVisible(id)) return '';
   return `<button class="more" onclick="reopenGuide('${id}')">?</button>`;
 }
+/* 页面功能指引：每次进入首次自动展开，浮点可关闭/重新打开 */
+function guideIdForPage(page) {
+  const map = {
+    home: 'home', ai: 'ai', aiMenu: 'ai', aiSaved: 'aiSaved',
+    menu: 'menu', myMenu: 'menu', history: 'menu',
+    orderHub: 'orderHub', order: 'orderHub', check: 'orderHub', orderSuccess: 'orderSuccess',
+    dishLib: 'dishLib', dish: 'dishLib', foodlib: 'foodlib', canteen: 'canteen',
+    industry: 'industry', sampleMenu: 'industry', me: 'me', subs: 'subs', updates: 'me',
+    comingSoon: 'comingSoon'
+  };
+  const id = map[page] || (GUIDE_DEFS[page] ? page : '');
+  return id && GUIDE_DEFS[id] ? id : '';
+}
+function renderGuideWidget(page) {
+  const layer = $('guideLayer');
+  if (!layer) return;
+  if (state.guideFabHidden) { layer.innerHTML = ''; return; }
+  /* 新手高亮引导期间保留「?」浮标（便于第 1 步介绍），仅临时隐藏说明面板，不改动浮点自身开关 */
+  const id = guideIdForPage(page);
+  if (!id) { layer.innerHTML = ''; state.guidePage = ''; return; }
+  if (state.guidePage !== id) { state.guidePage = id; state.guidePanel = false; }
+  if (!state.guideSeen[id] && !state.guidePanelOff) {
+    state.guideSeen[id] = true;
+    try { localStorage.setItem('ss_h5_guide_seen_v1', JSON.stringify(state.guideSeen)); } catch (e) {}
+    state.guidePanel = true;
+  }
+  const g = (page === 'ai' && AI_STEP_GUIDES[Math.min(state.aiStep || 1, 4)]) ? AI_STEP_GUIDES[Math.min(state.aiStep || 1, 4)] : GUIDE_DEFS[id];
+  const f = state.guideFab || {};
+  const phoneEl = $('phone');
+  const phoneH = phoneEl ? phoneEl.clientHeight : 844;
+  const phoneW = phoneEl ? phoneEl.clientWidth : 390;
+  const fabTop = Math.min(Math.max(56, typeof f.top === 'number' ? f.top : phoneH - 156), phoneH - 52);
+  const fabRight = f.edge ? -20 : (typeof f.right === 'number' ? Math.min(f.right, phoneW - 44) : 12);
+  layer.innerHTML = `
+    ${state.guidePanel && !state.tour ? `<div class="guide-panel">
+      <div class="guide-panel-head">
+        <div class="grow">
+          <div class="guide-panel-title" style="display:flex;align-items:center;gap:5px"><img src="../logo-shangshan.png" alt="小膳" style="width:16px;height:16px;border-radius:4px">小膳</div>
+          <div class="muted2" style="margin-top:2px">${g.title}</div>
+        </div>
+        <button class="guide-x" onclick="toggleGuidePanel()">×</button>
+      </div>
+      ${g.desc ? `<div class="guide-desc">${g.desc}</div>` : ''}
+      ${g.steps.map((s, i) => `<div class="guide-step"><b>${i + 1}</b><span>${s}</span></div>`).join('')}
+      <div class="guide-panel-tip">长按「小膳」3 秒可关闭，之后可在「我的」中重新打开</div>
+    </div>` : ''}
+    <button id="guideFab" class="guide-fab${f.edge ? ' edge' : ''}" style="top:${fabTop}px;right:${fabRight}px;bottom:auto" onpointerdown="guideFabDown(event)" onclick="guideFabTap()" title="小膳（长按3秒可关闭）"><img src="../logo-shangshan.png" alt="小膳"></button>`;
+}
+function toggleGuidePanel() {
+  state.guidePanel = !state.guidePanel;
+  if (!state.guidePanel) {
+    /* 任一处关闭提示内容后，所有页面都不再自动弹出 */
+    state.guidePanelOff = true;
+    try { localStorage.setItem('ss_h5_guide_panel_off', '1'); } catch (e) {}
+  }
+  renderGuideWidget(state.sub || state.tab);
+}
+/* 浮点提示：拖动移动，拖到右侧自动半收起；长按 3 秒可关闭 */
+let guideDrag = null;
+let guideLongPressTimer = null;
+let guideLongPressFired = false;
+function guideFabDown(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  const fab = e.currentTarget;
+  const pr = $('phone').getBoundingClientRect();
+  const r = fab.getBoundingClientRect();
+  guideDrag = { sx: e.clientX, sy: e.clientY, left: r.left - pr.left, top: r.top - pr.top, moved: false };
+  guideLongPressFired = false;
+  clearTimeout(guideLongPressTimer);
+  guideLongPressTimer = setTimeout(() => {
+    if (guideDrag && !guideDrag.moved) guideFabLongPress();
+  }, 3000);
+  document.addEventListener('pointermove', guideFabMove);
+  document.addEventListener('pointerup', guideFabUp);
+  document.addEventListener('pointercancel', guideFabUp);
+  try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+}
+function guideFabLongPress() {
+  guideLongPressFired = true;
+  guideDrag = null;
+  clearTimeout(guideLongPressTimer);
+  try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+  openSheet(`
+    <h4>关闭小膳</h4>
+    <div class="s-sub">页面上的「小膳」将不再显示</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;margin-top:10px">
+      <div class="muted2">关闭后如需恢复，可在「我的 → 小膳」中重新打开。</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" style="background:#D83931" onclick="hideGuideFab()">关闭小膳</button>
+    </div>`);
+}
+function hideGuideFab() {
+  state.guideFabHidden = true;
+  try { localStorage.setItem('ss_h5_guide_fab_hidden', '1'); } catch (e) {}
+  closeSheet();
+  toast('小膳已关闭，可在「我的」中重新打开');
+  render();
+}
+function toggleGuideFab() {
+  state.guideFabHidden = !state.guideFabHidden;
+  try { localStorage.setItem('ss_h5_guide_fab_hidden', state.guideFabHidden ? '1' : '0'); } catch (e) {}
+  if (!state.guideFabHidden) {
+    /* 重新打开浮窗时，恢复各页面默认展示提示内容 */
+    state.guidePanelOff = false;
+    state.guidePanel = true;
+    try { localStorage.setItem('ss_h5_guide_panel_off', '0'); } catch (e) {}
+  } else {
+    state.guidePanel = false;
+  }
+  toast(state.guideFabHidden ? '小膳已关闭，可在「我的」中重新打开' : '小膳已开启');
+  render();
+}
+function guideFabMove(e) {
+  if (!guideDrag) return;
+  const fab = $('guideFab');
+  if (!fab) return;
+  const pr = $('phone').getBoundingClientRect();
+  const dx = e.clientX - guideDrag.sx, dy = e.clientY - guideDrag.sy;
+  if (Math.abs(dx) + Math.abs(dy) > 4) { guideDrag.moved = true; clearTimeout(guideLongPressTimer); }
+  if (!guideDrag.moved) return;
+  const left = Math.min(Math.max(-20, guideDrag.left + dx), pr.width - 20);
+  const top = Math.min(Math.max(56, guideDrag.top + dy), pr.height - 52);
+  fab.style.right = 'auto';
+  fab.style.left = left + 'px';
+  fab.style.top = top + 'px';
+  fab.dataset.left = left;
+  fab.dataset.top = top;
+}
+function saveGuideFab() {
+  try { localStorage.setItem('ss_h5_guide_fab', JSON.stringify(state.guideFab)); } catch (e) {}
+}
+let guideLastDrag = 0;
+function guideFabTap() {
+  if (guideLongPressFired) { guideLongPressFired = false; return; }
+  if (Date.now() - guideLastDrag < 400) return;
+  toggleGuidePanel();
+}
+function guideFabUp() {
+  clearTimeout(guideLongPressTimer);
+  document.removeEventListener('pointermove', guideFabMove);
+  document.removeEventListener('pointerup', guideFabUp);
+  document.removeEventListener('pointercancel', guideFabUp);
+  if (!guideDrag) return;
+  const moved = guideDrag.moved;
+  const fab = $('guideFab');
+  const pr = $('phone').getBoundingClientRect();
+  guideDrag = null;
+  if (moved && fab) {
+    const left = Number(fab.dataset.left || 0);
+    const top = Number(fab.dataset.top || 0);
+    const edge = left + 20 >= pr.width - 34;
+    state.guideFab = { top: Math.round(top), right: edge ? -20 : Math.max(8, Math.round(pr.width - left - 40)), edge };
+    if (edge) state.guidePanel = false;
+    guideLastDrag = Date.now();
+    saveGuideFab();
+    renderGuideWidget(state.sub || state.tab);
+    return;
+  }
+  if (state.guideFab && state.guideFab.edge) {
+    state.guideFab = { top: state.guideFab.top, right: 12, edge: false };
+    guideLastDrag = Date.now();
+    saveGuideFab();
+    renderGuideWidget(state.sub || state.tab);
+  }
+}
+/* ============ 新手功能高亮引导 ============ */
+const TOUR_DEFS = {
+  home: [
+    { sel: '#guideFab', badge: '第 1 步 / 共 9 步', title: '小膳', desc: '右下角「小膳」是你的功能向导，点一下可查看当前页面的操作说明。' },
+    { sel: '[data-tour="home-func"]', badge: '第 2 步 / 共 9 步', title: '功能栏', desc: '这里是功能栏：菜单生成、我的菜单、订货单三个常用功能都在这里，菜单确认后可按日期生成订货单。' },
+    { sel: '[data-tour="home-func-ai"]', badge: '第 3 步 / 共 9 步', title: '菜单生成', desc: '按 4 步生成一周菜单：餐型餐次 → 菜单框架 → 食材配额 → 菜单生成。' },
+    { sel: '[data-tour="home-func-menu"]', badge: '第 4 步 / 共 9 步', title: '我的菜单', desc: '在这里检查并确认菜单、查看别人分享的菜单。' },
+    { sel: '[data-tour="home-func-order"]', badge: '第 5 步 / 共 9 步', title: '订货单', desc: '菜单确认后按天确认要买的食材，分享给供应商，收货后再核对数量。' },
+    { sel: '[data-tour="home-quick-canteen"]', badge: '第 6 步 / 共 9 步', title: '我的餐厅', desc: '确认并修改餐厅资料：名称、地址、餐型、餐次和用餐人数，修改后立即生效。' },
+    { sel: '[data-tour="home-quick-food"]', badge: '第 7 步 / 共 9 步', title: '食材库', desc: '系统已自动准备好食材信息，您可以搜索、筛选或修改。' },
+    { sel: '[data-tour="home-quick-dish"]', badge: '第 8 步 / 共 9 步', title: '菜品库', desc: '这里管理餐厅菜品数据、每人份用多少食材，也可以新增菜品。' },
+    { sel: '[data-tour="home-quick-industry"]', badge: '第 9 步 / 共 9 步', title: '行业菜单库', desc: '不会排菜时，可参考同行的周菜单，直接一步应用到我的菜单。' }
+  ],
+  menu: [
+    { sel: '[data-tour="menu-tabs"], [data-tour="menu-summary"]', title: '菜单入口', desc: '查看我的菜单，或切换到分享的菜单与历史菜单。' },
+    { sel: '[data-tour="menu-filter"]', title: '周期与筛选', desc: '按周切换菜单，并按日期、餐次、部门查看。' },
+    { sel: '.dish-list .card, .dish-list .empty', title: '菜单明细', desc: '点击菜品可查看食材与成本，未确认的菜单可调整份数。' },
+    { sel: '#pagedock .btn', title: '确认并订货', desc: '整周菜单确认后，点击底部按钮一键生成每天订货单。' }
+  ],
+  orderHub: [
+    { sel: '[data-tour="order-tabs"]', title: '订货单入口', desc: '查看订货单，或切换到分享的订货单。' },
+    { sel: '[data-tour="order-main"]', title: '订货确认', desc: '按日期确认每天的订货单，并支持分享给供应商。' }
+  ],
+  dishLib: [
+    { sel: '[data-tour="lib-tabs"]', title: '菜品入口', desc: '在全部菜品与我的收藏之间切换。' },
+    { sel: '[data-tour="lib-filter"]', title: '筛选菜品', desc: '按名称搜索，并用餐型、菜品类型快速筛选。' },
+    { sel: '#libList .list-row, #libList .empty', title: '菜品列表', desc: '点击菜品编辑食材与成本，点右侧 ☆ 可收藏。' },
+    { sel: '.fab-round', title: '新增菜品', desc: '右下角可以新增菜品并配置食材。' }
+  ],
+  foodlib: [
+    { sel: '[data-tour="food-search"]', title: '搜索食材', desc: '按食材名称、规格或供应商搜索。' },
+    { sel: '[data-tour="food-cats"]', title: '分类筛选', desc: '按食材分类快速筛选，下方可查看在售与停售状态。' },
+    { sel: '.fab-round', title: '新增食材', desc: '右下角可以新增食材并维护价格与供应商。' }
+  ],
+  industry: [
+    { sel: '[data-tour="rec-tabs"]', title: '行业菜单与收藏', desc: '查看行业菜单，或切换到我的收藏。' },
+    { sel: '[data-tour="rec-industry"]', title: '选择行业', desc: '按行业查看参考周菜单。' },
+    { sel: '[data-tour="rec-list"] .tile-big, [data-tour="rec-list"] .empty', title: '菜单卡片', desc: '点击菜单查看菜品，点右上角 ☆ 可收藏。' }
+  ],
+  canteen: [
+    { sel: '[data-tour="canteen-hero"]', title: '餐厅档案', desc: '查看当前餐厅的餐型、餐次与用餐人数。' },
+    { sel: '[data-tour="canteen-list"]', title: '餐厅列表', desc: '点击可以切换餐厅，右侧显示当前餐厅与营业状态。' },
+    { sel: '[data-tour="canteen-init"]', title: '数据初始化', desc: '创建餐厅后已自动导入菜品、食材和行业菜单，可直接使用。' },
+    { sel: '[data-tour="canteen-base"]', title: '基础配置', desc: '点击进入餐厅信息与餐次餐标配置，可随时补充完善。' },
+    { sel: '[data-tour="canteen-info"]', title: '餐厅信息', desc: '查看并维护餐厅名称、负责人、电话、地址与营业状态。' },
+    { sel: '[data-tour="canteen-types"]', title: '餐型配置', desc: '管理餐型、餐次、人数与餐标，可编辑餐型或添加餐次。' },
+    { sel: '[data-tour="canteen-staff"]', title: '餐厅人员', desc: '分享邀请、添加员工并维护菜单与订货权限。' },
+    { sel: '.fab-round', title: '新建餐厅', desc: '右下角可以新建更多餐厅，并随时切换。' },
+    { sel: '.navbar .right', title: '编辑 / 删除餐厅', desc: '右上角可编辑当前餐厅信息或删除餐厅。' }
+  ],
+  me: [
+    { sel: '[data-tour="me-hero"]', title: '我的账号', desc: '查看所属餐厅与账号信息。' },
+    { sel: '[data-tour="me-account"]', title: '企业信息', desc: '查看所属企业与我的餐厅，点击可进入餐厅详情。' },
+    { sel: '[data-tour="me-actions"]', title: '更多功能', desc: '我要反馈、版本更新说明与小膳开关都在这里。' }
+  ]
+};
+/* 菜单生成：每一步单独引导，完成本步引导后由用户自行编辑并点击「下一步」进入下一步 */
+const AI_TOUR_STEPS = {
+  1: [
+    { sel: '[data-tour="ai-steps"]', badge: '餐型餐次 · 第 1/4 步', title: '菜单生成 · 4 个步骤', desc: '这里是菜单生成的 4 个步骤：① 餐型餐次 → ② 菜单框架 → ③ 食材配额 → ④ 菜单生成，按顺序完成即可生成整周菜单。' },
+    { sel: '[data-tour="ai-type"]', badge: '餐型餐次 · 第 2/4 步', title: '选择餐型', desc: '选择零点餐或自助餐，餐型决定可用的餐次与菜品范围。' },
+    { sel: '[data-tour="ai-sync"]', badge: '餐型餐次 · 第 3/4 步', title: '周日期选择', desc: '点选本周周一到周日的日期，可多选；切换周次会重置，不能跨周选择。' },
+    { sel: '[data-tour="ai-date"]', badge: '餐型餐次 · 第 4/4 步', title: '周次切换', desc: '用左右箭头切换周次，每次只能选择同一周内的日期。' }
+  ],
+  2: [
+    { sel: '[data-tour="ai-quota"]', badge: '菜单框架 · 第 1/2 步', title: '菜品配额', desc: '按部门设置每餐各菜品类型的数量，可调整菜品重复间隔；完成后点击「下一步：食材配额」。' },
+    { sel: '[data-tour="ai-breakfast"]', badge: '菜单框架 · 第 2/2 步', title: '早餐固定餐', desc: '可固定早餐菜品或按天取消，完成后点击「下一步：食材配额」。' }
+  ],
+  3: [
+    { sel: '[data-tour="ai-foodquota"]', badge: '食材配额 · 第 1/1 步', title: '餐次食材周配额', desc: '按餐次设置本周食材用量，完成后点击「下一步：菜单生成」。' }
+  ],
+  4: [
+    { sel: '[data-tour="ai-generate"]', badge: '菜单生成 · 第 1/1 步', title: '生成菜单', desc: '确认配置后点击生成，生成后可暂存到我的菜单。' }
+  ]
+};
+function tourIdForPage(page) {
+  const id = guideIdForPage(page);
+  return id && TOUR_DEFS[id] ? id : '';
+}
+function tourStepsFor(page) {
+  let id = '';
+  let key = '';
+  let steps = [];
+  if (page === 'ai') {
+    const s = Math.min(state.aiStep || 1, 4);
+    id = 'ai'; key = 'ai-' + s; steps = AI_TOUR_STEPS[s] || [];
+  } else {
+    id = tourIdForPage(page);
+    if (!id) return null;
+    key = id;
+    steps = TOUR_DEFS[id] || [];
+  }
+  steps = steps.filter(st => {
+    try {
+      const el = document.querySelector(st.sel);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch (e) { return false; }
+  });
+  return { id, key, steps };
+}
+/* 引导前过渡动画：仅首页使用，功能模块直接进入引导 */
+const TOUR_INTRO_NAMES = {
+  home: '首页工作台'
+};
+function showTourIntro(page, cb) {
+  const layer = $('elfLayer');
+  if (!layer) { cb(); return; }
+  const name = TOUR_INTRO_NAMES[page] || '当前页面';
+  state.tourIntroPending = page;
+  layer.innerHTML = `
+    <div class="tour-intro-stage">
+      <div class="tour-intro-logo"><img src="../logo-shangshan.png" alt="小膳"></div>
+      <div class="tour-intro-txt">现在让我来给你介绍<b>${name}的功能</b></div>
+      <div class="tour-intro-load"><span></span></div>
+    </div>`;
+  layer.classList.add('on');
+  clearTimeout(showTourIntro.__t);
+  showTourIntro.__t = setTimeout(() => {
+    state.tourIntroPending = '';
+    layer.classList.remove('on');
+    layer.innerHTML = '';
+    cb();
+  }, 2000);
+}
+/* 首页小膳介绍动画：用户同意后再进入高亮引导 */
+function showHomeElfIntro() {
+  const layer = $('elfLayer');
+  if (!layer) return;
+  layer.innerHTML = `
+    <div class="elf-stage">
+      <div class="elf-logo"><img src="../logo-shangshan.png" alt="小膳"></div>
+      <div class="elf-name">小膳</div>
+      <div class="elf-bubble2">让我们开始了解页面基本功能吧
+        <small>我是小膳，会用高亮带你看懂工作台和功能栏</small>
+      </div>
+      <button class="elf-start" onclick="startHomeElfTour()">开始了解</button>
+    </div>`;
+  layer.classList.add('on');
+}
+function startHomeElfTour() {
+  state.homeElfIntroState = 2;
+  const layer = $('elfLayer');
+  if (layer) { layer.classList.remove('on'); layer.innerHTML = ''; }
+  maybeStartTour('home');
+}
+function maybeStartTour(page) {
+  /* 有数据的演示账号不展示新手高亮引导 */
+  if (state.demo) {
+    if (state.tour) { state.tour = null; const tl = $('tourLayer'); if (tl) tl.innerHTML = ''; }
+    return;
+  }
+  if (state.tourIntroPending === page) return;
+  clearTimeout(maybeStartTour.__t);
+  const entryKey = page + (page === 'ai' ? '|' + (state.aiStep || 1) : '');
+  if (state.tour && (state.tour.page !== page || state.tour.entryKey !== entryKey)) {
+    state.tour = null;
+    const tl = $('tourLayer');
+    if (tl) tl.innerHTML = '';
+  }
+  const conf = tourStepsFor(page);
+  if (!conf || !conf.steps || !conf.steps.length) return;
+  if (state.tourSeen[conf.key]) return;
+  /* 首页首次进入：先播放小膳介绍动画，用户同意后再开始高亮引导 */
+  if (page === 'home' && conf.key === 'home') {
+    if (state.homeElfIntroState === 0) {
+      state.homeElfIntroState = 1;
+      showHomeElfIntro();
+      return;
+    }
+    if (state.homeElfIntroState === 1) return;
+  }
+  const mask = $('mask');
+  if (mask && mask.classList.contains('on')) {
+    maybeStartTour.__t = setTimeout(() => {
+      if ((state.sub || state.tab) !== page) return;
+      maybeStartTour(page);
+    }, 400);
+    return;
+  }
+  if (state.tour) { renderTour(); return; }
+  const startTourNow = () => {
+    if ((state.sub || state.tab) !== page) return;
+    state.tour = { id: conf.id, page, i: 0, steps: conf.steps, key: conf.key, entryKey };
+    renderGuideWidget(page);
+    setTimeout(renderTour, 80);
+  };
+  /* 首页使用介绍动画；功能模块不收全屏动画，直接进入高亮引导（提示卡带轻动画） */
+  if (page === 'home') showTourIntro(page, startTourNow);
+  else startTourNow();
+}
+function endTour() {
+  const t = state.tour;
+  state.tour = null;
+  if (t) {
+    state.tourSeen[t.key || t.id] = true;
+    const gid = guideIdForPage(t.page);
+    if (gid) {
+      state.guideSeen[gid] = true;
+      try { localStorage.setItem('ss_h5_guide_seen_v1', JSON.stringify(state.guideSeen)); } catch (e) {}
+    }
+  }
+  const tl = $('tourLayer');
+  if (tl) tl.innerHTML = '';
+  /* 引导结束后默认打开浮点提示内容（全局关闭过则不展开） */
+  if (!state.guideFabHidden && !state.guidePanelOff) state.guidePanel = true;
+  render();
+}
+function tourNext() {
+  const t = state.tour;
+  if (!t) return;
+  const def = t.steps || TOUR_DEFS[t.id];
+  if (t.i >= def.length - 1) { endTour(); return; }
+  t.i++;
+  renderTour();
+}
+function tourPrev() {
+  if (state.tour && state.tour.i > 0) { state.tour.i--; renderTour(); }
+}
+function renderTour() {
+  const layer = $('tourLayer');
+  if (!layer) return;
+  const t = state.tour;
+  if (!t) { layer.innerHTML = ''; return; }
+  const def = t.steps || TOUR_DEFS[t.id];
+  const step = def[t.i];
+  let el = null;
+  try { el = document.querySelector(step.sel); } catch (e) {}
+  const r = el ? el.getBoundingClientRect() : null;
+  if (!el || !r.width || !r.height) {
+    if (t.i < def.length - 1) { t.i++; renderTour(); }
+    else endTour();
+    return;
+  }
+  const scr = $('screen');
+  const inScreen = !!(scr && scr.contains(el));
+  clearTimeout(renderTour.__t);
+  clearTimeout(renderTour.__t2);
+  renderTour.__t = setTimeout(() => {
+    if (inScreen) { try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {} }
+    const ph = $('phone');
+    if (ph) { ph.scrollTop = 0; ph.scrollLeft = 0; }
+    renderTour.__t2 = setTimeout(() => drawTour(step, el), 80);
+  }, 60);
+}
+function drawTour(step, el) {
+  const t = state.tour;
+  if (!t) return;
+  const layer = $('tourLayer');
+  if (!layer) return;
+  const ph = $('phone');
+  if (ph) { ph.scrollTop = 0; ph.scrollLeft = 0; }
+  const lr = layer.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const pad = 5;
+  const x = Math.max(4, r.left - lr.left - pad);
+  const y = Math.max(4, r.top - lr.top - pad);
+  const w = Math.max(40, Math.min(lr.width - x - 4, r.width + pad * 2));
+  const h = Math.max(36, r.height + pad * 2);
+  const def = t.steps || TOUR_DEFS[t.id];
+  const last = t.i === def.length - 1;
+  const tipH = 176;
+  let top = y + h + 14;
+  if (top + tipH > lr.height - 14) top = y - tipH - 14;
+  top = Math.min(Math.max(64, top), Math.max(64, lr.height - tipH - 14));
+  layer.innerHTML = `
+    <div class="tour-block"></div>
+    <div class="tour-hole" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>
+    <div class="tour-tip" style="top:${top}px">
+      <div class="tour-tip-head"><span class="tour-badge">${step.badge || (t.i + 1) + ' / ' + def.length}</span>
+        <button class="tour-skip" onclick="endTour()">跳过</button></div>
+      <div class="tour-tip-title">${step.title}</div>
+      <div class="tour-tip-desc">${step.desc}</div>
+      <div class="tour-acts">
+        ${t.i > 0 ? '<button class="btn line" onclick="tourPrev()">上一步</button>' : ''}
+        <button class="btn" onclick="tourNext()">${last ? '完成' : '下一步'}</button>
+      </div>
+    </div>`;
+}
 
 /* ============ 工具 ============ */
 const $ = id => document.getElementById(id);
+/* 手机壳本身不滚动，避免 scrollIntoView 带动整机偏移 */
+(function () {
+  const p = document.getElementById('phone');
+  if (p) p.addEventListener('scroll', () => { p.scrollTop = 0; p.scrollLeft = 0; });
+})();
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toast.__t); toast.__t = setTimeout(() => t.classList.remove('on'), 1900);
 }
-function openSheet(html) { $('sheet').classList.remove('tall'); $('sheet').innerHTML = html; $('mask').classList.add('on'); $('sheet').classList.add('on'); }
+function openSheet(html) {
+  const sheet = $('sheet');
+  sheet.classList.remove('tall');
+  sheet.innerHTML = html;
+  /* 长表单弹层：把最后一组操作按钮固定在弹层底部，避免随内容滚走 */
+  try {
+    const btns = sheet.querySelectorAll('button.btn');
+    const last = btns[btns.length - 1];
+    if (last && last.parentElement && last.parentElement !== sheet) last.parentElement.classList.add('sheet-acts-pin');
+  } catch (e) {}
+  $('mask').classList.add('on');
+  $('sheet').classList.add('on');
+}
 function closeSheet() { $('mask').classList.remove('on'); $('sheet').classList.remove('on'); }
 function money(n) { return '¥' + n.toFixed(2); }
 const TABS = [
@@ -1124,6 +2105,7 @@ const RELEASE_NOTES = [
 ];
 /* 工作台可选背景（官网首页实景图） */
 const HOME_BGS = [
+  { key: 'white', name: '简约白', img: '' },
   { key: 'canteen', name: '食堂实景', img: 'hero-canteen.jpg' },
   { key: 'chef', name: '后厨灶台', img: 'hero-chef.jpg' },
   { key: 'service', name: '团餐服务', img: 'hero-service.jpg' },
@@ -1195,15 +2177,22 @@ function menuDishCard(d, m) {
 /* ============ 渲染 ============ */
 let renderKey = '';
 function render() {
+  const phoneEl = $('phone');
+  if (phoneEl) { phoneEl.scrollTop = 0; phoneEl.scrollLeft = 0; }
   if (!state.loggedIn || state.authView === 'wizard' || state.authView === 'identity') {
     $('navbar').style.display = 'none';
     $('tabbar').style.display = 'none';
     $('pagedock').classList.remove('on', 'at-bottom');
     $('phone').classList.remove('with-tabbar');
+    $('guideLayer').innerHTML = '';
+    $('elfLayer').classList.remove('on'); $('elfLayer').innerHTML = '';
+    clearTimeout(showTourIntro.__t); state.tourIntroPending = '';
+    $('aiStepsBar').classList.remove('on');
+    $('aiStepsBar').innerHTML = '';
     $('screen').classList.remove('with-dock', 'slim-dock');
     $('toast').style.bottom = '120px';
-    $('screen').classList.remove('home-mode');
-    $('phone').classList.remove('home-theme');
+    $('screen').classList.remove('home-mode', 'app-page-bg', 'fab-pad');
+    $('phone').classList.remove('home-theme', 'app-theme', 'home-light');
     $('phone').classList.toggle('login-theme', state.authView === 'identity' || (!state.loggedIn && state.authView !== 'wizard'));
     $('screen').innerHTML = state.authView === 'wizard' ? viewWizard() : (state.authView === 'identity' ? viewIdentity() : viewLogin());
     const authKey = state.authView === 'wizard' ? 'wizard|' + state.wizStep : (state.authView === 'identity' ? 'identity' : 'login');
@@ -1215,7 +2204,10 @@ function render() {
   if (!FEATURE_FLAGS.homeWorkbench && state.tab === 'home' && !state.sub) state.tab = 'ai';
   const page = state.sub || state.tab;
   const bg = HOME_BGS.find(b => b.key === state.homeBg) || HOME_BGS[0];
-  $('phone').style.setProperty('--home-bg', `url("../${bg.img}")`);
+  $('phone').style.setProperty('--home-bg', bg.img ? `url("../${bg.img}")` : 'none');
+  $('phone').classList.toggle('no-home-img', !bg.img);
+  $('phone').classList.toggle('home-light', !bg.img);
+  $('phone').style.setProperty('--bg-blur', (state.bgBlur == null ? 32 : state.bgBlur) + 'px');
   const title = page === 'orderHub' && state.role === 'supplier' ? '分享的订货单' : TITLES[page][0];
   const rightAction = page === 'subs'
     ? `<button onclick="addSub('staff')">添加</button>`
@@ -1262,9 +2254,47 @@ function render() {
   $('toast').style.bottom = page === 'ai' ? '208px' : '120px';
 
   const views = { home: viewHome, menu: viewMenu, myMenu: viewMyMenuPage, orderSuccess: viewOrderSuccess, aiSaved: viewAiSaved, orderHub: viewOrderHub, order: viewOrder, me: viewMe, dish: viewDish, dishLib: viewDishLib, ai: viewAi, aiMenu: viewAiMenu, history: viewHistory, industry: viewRecMenus, sampleMenu: viewSampleMenu, check: viewCheck, subs: viewSubs, canteen: viewCanteen, foodlib: viewFoodLib, comingSoon: viewComingSoon, updates: viewUpdates };
+  const orderPg = ['orderHub', 'order', 'check', 'orderSuccess'].indexOf(page) >= 0;
+  const menuPg = ['menu', 'myMenu', 'history'].indexOf(page) >= 0;
+  const aiPg = page === 'ai' || page === 'aiMenu' || page === 'aiSaved';
+  const dataPg = ['canteen', 'foodlib', 'dishLib', 'industry', 'sampleMenu', 'dish', 'subs'].indexOf(page) >= 0;
+  const bgPg = aiPg || orderPg || menuPg || dataPg;
   $('screen').classList.toggle('home-mode', page === 'home');
+  $('screen').classList.toggle('app-page-bg', bgPg);
   $('phone').classList.toggle('home-theme', page === 'home');
+  $('phone').classList.toggle('app-theme', bgPg);
+  $('screen').classList.toggle('fab-pad', ['dishLib', 'foodlib', 'canteen'].indexOf(page) >= 0);
+  const aiBar = $('aiStepsBar');
+  aiBar.classList.toggle('on', page === 'ai');
+  aiBar.innerHTML = page === 'ai' ? aiStepsBarHtml() : '';
   $('screen').innerHTML = views[page]();
+  const aiDockEl = $('pagedock');
+  if (page === 'ai' && aiDockEl) aiDockEl.innerHTML = aiDockHtml();
+  const aiScreenEl = $('screen');
+  if (aiScreenEl) {
+    const aiTools = page === 'ai';
+    aiScreenEl.classList.toggle('ai-tools-pad', aiTools);
+    aiScreenEl.classList.toggle('ai-exist-pad', aiTools && !!aiExistingMenuInfo());
+  }
+  const gb = $('gestureBar');
+  if (gb) {
+    const gbOn = !!state.loggedIn && page !== 'ai';
+    gb.classList.toggle('on', gbOn);
+    if (gbOn) {
+      let off = 20;
+      if (showTab) off = 74;
+      else if (slimDock) off = 76;
+      else if (page === 'aiSaved' || page === 'orderSuccess') off = 84;
+      gb.style.bottom = off + 'px';
+    }
+  }
+  if (page === 'ai' || page === 'aiMenu' || page === 'aiSaved' || page === 'orderSuccess') saveAiDraft();
+  saveLastPage();
+  renderGuideWidget(page);
+  const entryKey = page + (page === 'ai' ? '|' + (state.aiStep || 1) : '');
+  const isNewEntry = state.lastRenderPage !== entryKey;
+  state.lastRenderPage = entryKey;
+  maybeStartTour(page, isNewEntry);
   const pageKey = page + (page === 'ai' ? '|' + (state.aiStep || 1) : '') + (page === 'menu' ? '|' + state.menuTab : '');
   if (renderKey !== pageKey) { renderKey = pageKey; $('screen').scrollTop = 0; }
   if (page === 'order') setTimeout(() => {
@@ -1284,7 +2314,153 @@ function back() {
     const from = state.dishFrom;
     state.dishFrom = null; state.sub = from; render(); return;
   }
+  if (state.sub === 'aiSaved' || state.sub === 'orderSuccess') { backToAiMenu(); return; }
   state.sub = null; render();
+}
+/* 模拟手机端手势：手势返回（返回上一页 / 上一步 / 登录页） */
+function gestureBack() {
+  if (!state.loggedIn) { toast('已在登录页'); return; }
+  if (state.sub) { back(); return; }
+  if (state.tab === 'ai' && (state.aiStep || 1) > 1) { setAiStep((state.aiStep || 1) - 1); return; }
+  if (state.tab !== homeTab()) { go(homeTab()); return; }
+  /* 已在工作台首页，再返回则回到登录页 */
+  state.loggedIn = false;
+  state.authView = '';
+  state.tour = null;
+  const tl = $('tourLayer'); if (tl) tl.innerHTML = '';
+  render();
+  toast('已返回登录页');
+}
+/* 模拟手机端手势：手势关闭小程序（关闭后回到登录页，保留现场，下次登录回到上次功能页面） */
+function gestureClose() {
+  const ph = $('phone');
+  if (!ph) return;
+  saveLastPage();
+  ph.classList.add('mini-closing');
+  setTimeout(() => {
+    ph.classList.remove('mini-closing');
+    closeSheet();
+    state.loggedIn = false;
+    state.authView = '';
+    state.tab = 'home'; state.sub = null;
+    state.tour = null;
+    render();
+    toast('小程序已关闭，请重新登录');
+  }, 300);
+}
+/* ---- 记录 / 恢复上次功能页面 ---- */
+const LAST_PAGE_SKIP = ['home', 'me', 'aiSaved', 'orderSuccess', 'myMenu', 'dish'];
+function saveLastPage() {
+  if (!state.loggedIn) return;
+  const page = state.sub || state.tab;
+  if (!page || LAST_PAGE_SKIP.indexOf(page) >= 0) return;
+  try {
+    localStorage.setItem(AI_LAST_PAGE_KEY, JSON.stringify({
+      owner: aiDraftOwner(),
+      page,
+      note: lastPageNote(page),
+      tab: state.tab,
+      sub: state.sub || null,
+      aiStep: Math.min(Math.max(1, state.aiStep || 1), 4),
+      ts: Date.now()
+    }));
+  } catch (e) {}
+}
+function lastPageNote(page) {
+  if (page === 'foodlib') {
+    const parts = [];
+    if (state.foodKw) parts.push('搜索「' + state.foodKw + '」');
+    if (state.foodCat !== '全部') parts.push('分类：' + state.foodCat);
+    return parts.join(' · ') || '查看食材价格与供应商';
+  }
+  if (page === 'dishLib') return state.libMeal && state.libMeal !== '全部' ? '餐型：' + state.libMeal : '查看/编辑菜品与食材';
+  if (page === 'industry') {
+    const m = recMenuById(state.recMenuId);
+    if (m) return m.name;
+    const ind = REC_INDUSTRIES.find(x => x.key === state.recIndustry);
+    return ind ? ind.name : '查看行业菜单';
+  }
+  if (page === 'canteen') { const c = curCanteen(); return (c && c.name) || '维护餐厅资料'; }
+  if (page === 'menu' || page === 'myMenu') return state.menuTab === 'shared' ? '分享的菜单' : '查看菜单与确认订货';
+  if (page === 'history') return '查看历史菜单';
+  if (page === 'orderHub') return state.orderTab === 'shared' ? '分享的订货单' : '查看订货单';
+  if (page === 'order') { const d = ORDER_DATES[state.orderDate]; return d ? d.md + ' 订货确认' : '订货确认'; }
+  if (page === 'check') { const d = ORDER_DATES.find(x => x.key === state.checkOrderDate); return d ? d.md + ' 食材核对' : '选择核对订货单'; }
+  if (page === 'subs') return '餐厅人员管理';
+  if (page === 'aiMenu') return '查看生成菜单';
+  return '';
+}
+function lastOpModule(page) {
+  if (['ai', 'aiMenu', 'aiSaved'].includes(page)) return 'ai';
+  if (['menu', 'myMenu', 'history'].includes(page)) return 'menu';
+  if (['orderHub', 'order', 'check'].includes(page)) return 'orderHub';
+  return page;
+}
+function lastOpMetaInfo(lp) {
+  const page = lp.page || lp.sub || lp.tab;
+  if (page === 'ai') {
+    const ai = lastAiOpInfo();
+    const step = Math.min(Math.max(1, (ai && ai.step) || lp.aiStep || 1), 4);
+    const meal = ai && ai.meal ? ai.meal + ' · ' : '';
+    const week = ai && typeof ai.week === 'number' ? weekRangeText(ai.week) : '';
+    return { icon: '🤖', title: '菜单生成', subtitle: '第 ' + step + ' 步 ' + (AI_STEP_NAMES[step - 1] || ''), desc: meal + week };
+  }
+  const map = {
+    aiMenu: ['🤖', '生成菜单'],
+    menu: ['📋', '我的菜单'], myMenu: ['📋', '我的菜单'], history: ['🗂', '历史菜单'],
+    orderHub: ['📦', '订货单'], order: ['📦', '订货确认'], check: ['✅', '订货前食材核对'],
+    dishLib: ['🍲', '菜品库'], foodlib: ['🥬', '食材库'], industry: ['📚', '行业菜单库'],
+    canteen: ['🏢', '我的餐厅'], subs: ['👥', '餐厅人员']
+  };
+  const info = map[page] || ['🕘', (TITLES[page] && TITLES[page][0]) || '上次操作'];
+  return { icon: info[0], title: info[1], subtitle: '', desc: lp.note || '' };
+}
+function lastPageInfo() {
+  try {
+    const d = JSON.parse(localStorage.getItem(AI_LAST_PAGE_KEY) || 'null');
+    if (d && d.owner === aiDraftOwner() && d.tab) return d;
+  } catch (e) {}
+  return null;
+}
+function isLastOpHidden() {
+  try { return localStorage.getItem(AI_LAST_OP_HIDDEN_KEY) === aiDraftOwner(); } catch (e) { return false; }
+}
+function lastOpBadgeHtml(tab) {
+  const lp = lastPageInfo();
+  if (!lp) return '';
+  const page = lp.page || lp.sub || lp.tab;
+  if (lastOpModule(page) !== tab) return '';
+  const stepText = tab === 'ai' ? ' · 第 ' + Math.min(Math.max(1, lp.aiStep || 1), 4) + ' 步' : '';
+  return `<i class="stage-badge">上次操作${stepText}</i>`;
+}
+function openLastOpPage() {
+  const lp = lastPageInfo();
+  if (!lp) { toast('暂无上次操作记录'); return; }
+  restoreLastFunctionPage(lp, true);
+}
+function restoreLastFunctionPage(info, force) {
+  const d = info || lastPageInfo();
+  if (!d) return false;
+  const page = d.page || d.sub || d.tab;
+  if (!page || page === 'home') return false;
+  /* 首页已收起「上次操作」时，登录后不自动进入业务页面 */
+  if (!force && isLastOpHidden()) return false;
+  if (page === 'ai') {
+    const step = Math.min(Math.max(1, d.aiStep || 1), 4);
+    startAi();
+    state.aiStep = step; state.aiLastStep = step;
+    state.aiResumeStep = step;
+    saveAiDraft();
+    render();
+    toast('已回到上次功能页面 · 菜单生成第 ' + step + ' 步');
+    return true;
+  }
+  const okPages = ['menu', 'myMenu', 'history', 'orderHub', 'order', 'check', 'dishLib', 'foodlib', 'industry', 'canteen', 'subs', 'aiMenu'];
+  if (okPages.indexOf(page) < 0) return false;
+  state.tab = d.tab || 'home'; state.sub = d.sub || null;
+  render();
+  toast('已回到上次功能页面 · ' + lastOpMetaInfo(d).title);
+  return true;
 }
 function openPage(p) { state.sub = p; render(); }
 
@@ -1326,8 +2502,7 @@ function sendCode() {
   state.codeLeft = 60;
   const btn = $('lgCodeBtn');
   if (btn) { btn.disabled = true; btn.textContent = '60s'; }
-  toast('验证码已发送（演示：任意 4-6 位）');
-  clearInterval(sendCode.__t);
+  toast('验证码已发送');  clearInterval(sendCode.__t);
   sendCode.__t = setInterval(() => {
     state.codeLeft -= 1;
     if (state.codeLeft <= 0) {
@@ -1340,9 +2515,21 @@ function newLogin() {
   const ph = $('lgPhone').value.trim();
   const code = $('lgCode').value.trim();
   if (!/^1\d{10}$/.test(ph)) { toast('请输入 11 位手机号'); return; }
-  if (!/^\d{4,6}$/.test(code)) { toast('请输入 4-6 位验证码（演示可任意填）'); return; }
+  if (!/^\d{4,6}$/.test(code)) { toast('请输入 4-6 位验证码'); return; }
   if (!$('lgAgree').checked) { toast('请先勾选并同意用户协议'); return; }
   state.authPhone = ph;
+  /* 15210409806 为有数据账号，其余手机号为新客户 */
+  if (ph === '15210409806') {
+    demoLogin();
+    const c = CANTEENS[0];
+    if (c) { c.phone = ph; c.account = ph; c.self = true; }
+    state.authPhone = ph;
+    saveRole('canteen');
+    markCanteenRegistered(ph);
+    render();
+    toast('已登录 · 有数据账号');
+    return;
+  }
   let role = state.loginRole || defaultLoginRole() || 'canteen';
   if (!FEATURE_FLAGS.supplierIdentity && role === 'supplier') role = 'canteen';
   if (role === 'supplier') { saveRole('supplier'); initSupplier(ph); return; }
@@ -1350,10 +2537,18 @@ function newLogin() {
   openIdentitySelect(ph);
 }
 function demoLogin() {
+  state.demoNewGuide = false;
+  state.tour = null;
   state.demo = true; state.newUser = false; state.loggedIn = true; state.authView = ''; state.role = 'canteen';
   saveRole('canteen');
   markCanteenRegistered(CANTEENS[0].phone);
+  state.guideClosed = {};
+  state.guidesNever = {};
+  try {
+    localStorage.removeItem('ss_h5_guides_v1');
+  } catch (e) {}
   state.myDishes = []; state.subs = SUBS.slice(); state.points = 10000; state.ordersGenerated = true;
+  state.orderWeeks = new Set([1]);
   state.canteenIdx = 0; state.canteenTouched = true;
   seedMenus(true);
   const demoNow = new Date();
@@ -1420,6 +2615,21 @@ function defaultNewTypes(account) {
   }));
 }
 function initNewUser(phone, silentDone) {
+  /* 新注册账号重置引导记录，确保首次登录能看到新手高亮提醒 */
+  const newAccount = !isCanteenRegistered(phone);
+  if (newAccount) {
+    state.tourSeen = {};
+    state.guideSeen = {};
+    state.guidePanelOff = false;
+    state.guideFabHidden = false;
+    try {
+      localStorage.removeItem('ss_h5_tour_seen_v2');
+      localStorage.removeItem('ss_h5_guide_seen_v1');
+      localStorage.setItem('ss_h5_guide_panel_off', '0');
+      localStorage.setItem('ss_h5_guide_fab_hidden', '0');
+    } catch (e) {}
+  }
+  state.demoNewGuide = phone === '13900008888';
   CANTEENS.push({
     name: '我的餐厅1', ent: '', owner: '', phone, address: '', status: '营业中',
     account: phone, post: '餐厅管理员', self: true, types: defaultNewTypes(phone)
@@ -1428,6 +2638,7 @@ function initNewUser(phone, silentDone) {
   state.canteenIdx = CANTEENS.length - 1;
   state.newUser = true; state.demo = false; state.loggedIn = true; state.role = 'canteen'; state.pendingPhone = ''; state.loginRole = '';
   state.subs = []; state.points = 10000; state.ordersGenerated = false;
+  state.orderWeeks = new Set();
   state.myDishes = []; state.importStats = null;
   state.cfgCells = null; state.hisCells = null;
   state.canteenTouched = false;
@@ -1439,9 +2650,9 @@ function initNewUser(phone, silentDone) {
   state.cfgDone = { base: true, mealPlan: true }; state.cfgSkip = {}; state.wizStep = 0;
   state.authView = ''; state.tab = homeTab(); state.sub = null;
   autoImportData();
+  if (!silentDone && !state.tourSeen.importIntro) showImportDone();
   render();
   toast('餐厅已创建，菜品与食材数据已自动导入');
-  if (!silentDone) showImportDone();
 }
 function seedMenus(fill) {
   const ids = i => {
@@ -1462,12 +2673,28 @@ function resetNewUserData() {
   state.myDishes = [];
   MENUS.forEach(m => { m.dishIds = []; m.status = '待确认'; m.confirmedAt = ''; });
   state.subs = []; state.points = 10000; state.ordersGenerated = false;
+  state.orderWeeks = new Set();
   state.importStats = null; state.cfgCells = null; state.hisCells = null;
   state.wiz = { name: '', address: '', mealTypes: [], combos: {}, dishCfg: {} };
   state.cfgDone = {}; state.cfgSkip = {}; state.wizStep = 0;
   state.canteenTouched = false;
 }
 function logout() {
+  /* 退出登录：清零全部新手引导记录，下次登录重新引导 */
+  state.tourSeen = {};
+  state.guideSeen = {};
+  state.guideClosed = {};
+  state.guidePanel = false;
+  state.tour = null;
+  state.aiResumeStep = 0;
+  state.aiVisited = false;
+  clearAiDraft();
+  try {
+    localStorage.removeItem('ss_h5_tour_seen_v2');
+    localStorage.removeItem('ss_h5_guides_v1');
+    localStorage.removeItem('ss_h5_guide_seen_v1');
+    localStorage.removeItem(AI_LAST_PAGE_KEY);
+  } catch (e) {}
   if (state.role === 'supplier') {
     state.loggedIn = false; state.demo = false; state.newUser = false; state.role = 'canteen';
     state.authView = ''; state.authAgree = false; state.loginRole = ''; state.identityFromSwitch = false; state.tab = 'home'; state.sub = null; state.orderTab = 'main';
@@ -1595,9 +2822,9 @@ function finishWizard() {
   const firstCreate = state.newUser && ok && !state.importStats;
   if (firstCreate) autoImportData();
   state.loggedIn = true; state.authView = ''; state.tab = homeTab(); state.sub = 'canteen'; state.wizStep = 0;
+  if (firstCreate) showImportDone();
   render();
   toast(ok ? '餐厅创建成功，已自动导入 1W+ 菜品、食材与行业菜单' : '配置未完成，完善基础信息后将自动导入菜品与食材数据');
-  if (firstCreate) showImportDone();
 }
 function applyWizard() {
   const c = curCanteen();
@@ -1809,6 +3036,7 @@ function chooseIdentity(role) {
   initNewUser(state.pendingPhone);
 }
 function initSupplier(phone) {
+  state.demoNewGuide = false;
   state.role = 'supplier';
   state.supplierPhone = phone;
   state.authPhone = phone;
@@ -1831,34 +3059,24 @@ function viewLogin() {
     <div class="login-body">
     <div class="login-card">
       <div class="row" style="margin-bottom:10px">
-        <span class="muted2">${state.loginRole ? '当前身份：' + (state.loginRole === 'supplier' ? '供应商' : '餐厅方') : '登录 / 注册'}</span>
+        <span class="muted2">${state.loginRole ? '当前身份：' + (state.loginRole === 'supplier' ? '供应商' : '餐厅方') : '登录'}</span>
         <span class="grow"></span>
         ${FEATURE_FLAGS.supplierIdentity ? `<button style="background:none;border:none;color:var(--pri);font-size:12px;padding:0" onclick="openIdentitySelect('')">切换身份</button>` : ''}
       </div>
       <div class="field"><label>手机号</label><input id="lgPhone" inputmode="numeric" maxlength="11" placeholder="请输入手机号" value="${state.authPhone || ''}"></div>
       <div class="field"><label>验证码</label>
         <div class="row" style="gap:8px">
-          <input id="lgCode" inputmode="numeric" maxlength="6" placeholder="演示可填任意 4-6 位" style="flex:1;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 11px;font-size:14px">
+          <input id="lgCode" inputmode="numeric" maxlength="6" placeholder="请输入验证码" style="flex:1;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 11px;font-size:14px">
           <button class="btn sm ghost" id="lgCodeBtn" style="height:40px;white-space:nowrap" onclick="sendCode()">获取验证码</button>
         </div>
       </div>
       <label class="agree"><input type="checkbox" id="lgAgree" ${state.authAgree ? 'checked' : ''} onchange="state.authAgree=this.checked"> 我已阅读并同意<a class="legal-link" onclick="event.preventDefault();openLegal('terms')">《用户协议》</a>和<a class="legal-link" onclick="event.preventDefault();openLegal('privacy')">《隐私政策》</a></label>
-      <button class="btn" style="margin-top:14px" onclick="newLogin()">注册 / 登录</button>
+      <button class="btn" style="margin-top:14px" onclick="newLogin()">登录</button>
       <div class="muted2" style="text-align:center;margin-top:8px">${state.loginRole === 'supplier' ? '供应商登录后仅可查看食材库与餐厅分享的订货单' : '新客户登录后自动创建餐厅并进入工作台 · 退出后数据清零'}</div>
     </div>
-    <button class="demo-strip" onclick="demoLogin()">
-      <span class="ds-ic">🎬</span>
-      <span class="grow"><b>演示账号 - 有数据的账号</b><br><span>已包含菜单、订货、食材等完整业务数据</span></span>
-      <span class="chev">›</span>
-    </button>
-    <button class="demo-strip" style="margin-top:10px" onclick="openIdentitySelect('13900008888')">
-      <span class="ds-ic" style="background:#F3E8FF">🧭</span>
-      <span class="grow"><b>演示账号 - 新注册账号</b><br><span>从零开始，自动创建餐厅并直接进入首页</span></span>
-      <span class="chev">›</span>
-    </button>
-    <button class="demo-strip" style="margin-top:10px" onclick="openMiniAuth()">
-      <span class="ds-ic" style="background:#E8FFEA">📱</span>
-      <span class="grow"><b>演示账号 - 小程序登录</b><br><span>模拟微信授权弹窗·获取昵称与手机号</span></span>
+    <button class="demo-strip" onclick="openMiniAuth()">
+      <span class="ds-ic" style="background:#E8FFEA">💬</span>
+      <span class="grow"><b>微信登录</b><br><span>使用微信授权获取手机号并快速登录</span></span>
       <span class="chev">›</span>
     </button>
     <div class="muted2 login-foot" style="text-align:center;margin-top:20px">上膳 · 团餐一体化平台 · 移动端</div>
@@ -1962,15 +3180,23 @@ function viewHome() {
   const c = curCanteen();
   const stage = stageOf();
   const today = ORDER_DATES[0];
-  const pending = pendingNextCount();
+  const pendingMenus = menuWeeks().filter(w => weekMenus(w).some(m => m.dishIds.length && m.status === '待确认')).length;
+  const pendingOrders = hasOrderData() ? pendingOrderCount() : 0;
+  const aiDraft = loadAiDraft();
+  const lastHidden = isLastOpHidden();
+  const lastPage = lastPageInfo();
+  const lastOpPage = lastPage && (lastPage.page || lastPage.sub || lastPage.tab);
+  const lastOpVisible = !!(lastPage && !lastHidden && lastOpPage && lastOpPage !== 'home');
+  const lastOpMeta = lastOpVisible ? lastOpMetaInfo(lastPage) : null;
+  const lastAiTile = !!(lastPage && lastOpModule(lastOpPage) === 'ai');
   const hero = `
-  <div class="hero home-hero">
+  <div class="hero home-hero" data-tour="home-hero">
     <div class="h-top"><span>上膳 · 餐厅工作台</span><span>${today.md} ${today.week}</span></div>
     <h2 class="hero-canteen" onclick="openCanteenSwitch()">${c.name || '我的餐厅'}<span class="switch-pill">切换 ⌄</span></h2>
     <div class="sub">${c.ent || '待完善'} · ${c.post}</div>
     <div class="h-foot">
       ${FEATURE_FLAGS.homePoints ? `<span class="pill">积分 ${state.points} 分</span>` : ''}
-      ${FEATURE_FLAGS.homeStatus ? `<span class="pill">${state.demo ? '演示账号' : (stage === 1 ? '配置中' : '已配置')}</span>` : ''}
+      ${FEATURE_FLAGS.homeStatus ? `<span class="pill">${state.demo ? '有数据账号' : (stage === 1 ? '配置中' : '已配置')}</span>` : ''}
       <span class="pill bg-pick" onclick="openHomeBg()">🖼 换背景</span>
     </div>
   </div>`;
@@ -1984,10 +3210,10 @@ function viewHome() {
         <div class="wm-sub">完成后自动导入 1W+ 菜品与食材，并解锁「菜单生成 · 我的菜单 · 订货单」</div>
       </div>
     </div>
-    <div class="sec">
-      <div class="sec-title"><h3>基础信息</h3></div>
+    <div class="sec" data-tour="home-quick">
+      <div class="sec-title"><h3>餐厅数据</h3></div>
       <div class="mag-wrap">
-        <button class="tile-big" style="width:100%" onclick="openWizard()">
+        <button class="tile-big" style="width:100%" onclick="openWizard()" data-tour="home-quick-canteen">
           <span class="ti" style="background:#E6F2FC">🏢</span>
           <span class="tn">我的餐厅</span>
           <span class="td">继续基础配置：名称、餐型、餐次等，约 1 分钟</span>
@@ -2010,39 +3236,48 @@ function viewHome() {
         }).join('')}
       </div>
     </div>
-    <div class="muted2" style="text-align:center;margin:14px 0 4px">配置未完成，功能栏将在基础信息完善后开放</div>`;
+    <div class="muted2" style="text-align:center;margin:14px 0 4px">配置未完成，功能栏将在餐厅数据完善后开放</div>`;
   }
 
   const lockTile = (msg, page) => `onclick="showLocked('${msg}','${page}')"`;
   return head + `
-  <div class="sec">
-    <div class="sec-title"><h3>基础信息</h3></div>
-    <div class="quick">
-      <button onclick="openPage('canteen')" style="position:relative"><span class="qi" style="background:#E6F2FC">🏢</span>我的餐厅${state.newUser && !state.canteenTouched ? '<i class="stage-badge red">待确认</i>' : ''}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${c.types.length} 种餐型</span></button>
-      <button onclick="openPage('foodlib')"><span class="qi" style="background:#E8FFEA">🥬</span>食材库<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${state.importStats ? state.importStats.foods.toLocaleString() : INGREDIENTS.length} 项</span></button>
-      <button onclick="openPage('dishLib')" style="position:relative"><span class="qi" style="background:#FFF1EC">🍲</span>菜品库${state.importStats ? '<i class="stage-badge" style="right:2px;top:2px;background:#E8FFEA;color:#00753A">已导入</i>' : (stage === 2 ? '<i class="stage-badge" style="right:2px;top:2px">待配置</i>' : '')}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${state.importStats ? '1.2 万+ 道' : dishPool().length + ' 道'}</span></button>
-      <button onclick="openPage('industry')"><span class="qi" style="background:#F3E8FF">📚</span>行业菜单库<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${REC_INDUSTRIES.length} 个行业</span></button>
-    </div>
-    ${state.importStats ? `<div class="muted2" style="margin:8px 2px 0">餐厅已自动导入 ${state.importStats.dishes.toLocaleString()} 道菜品 · ${state.importStats.foods.toLocaleString()} 项食材 · ${state.importStats.menus} 套行业菜单</div>` : ''}
-  </div>
-  <div class="sec">
+  <div class="sec" style="margin-top:10px" data-tour="home-func">
     <div class="sec-title"><h3>功能栏</h3></div>
-    <div class="tiles-2">
-      <button class="tile-big" ${stage <= 2 ? lockTile('请先完成餐厅创建，完成后会自动同步加载 1 万+ 菜品数据', 'wizard') : "onclick=\"startAi()\""}>
-        <span class="ti" style="background:#E6F2FC">🤖</span>
-        <span class="tn">菜单生成</span><span class="td">基于已导入菜品库，一键生成整周菜单</span>
-        ${stage === 3 ? '<span class="stage-badge">待生成</span>' : ''}
+    <div class="tiles-3">
+      <button class="tile-big func-tile menu-primary" ${stage <= 2 ? lockTile('请先完成餐厅创建，完成后会自动同步加载 1 万+ 菜品数据', 'wizard') : (lastAiTile ? "onclick=\"openLastOpPage()\"" : "onclick=\"startAi()\"")} data-tour="home-func-ai">
+        <span class="ti">🤖</span>
+        <span class="ft-title">菜单生成</span>
+        <span class="ft-sub">${aiDraft ? `继续第 ${aiDraft.step} 步` : '一键生成整周菜单'}</span>
+        <span class="ft-cta">${aiDraft ? '继续生成 ›' : '开始生成 ›'}</span>
+        ${lastOpBadgeHtml('ai')}
       </button>
-      <button class="tile-big" ${stage === 1 ? lockTile('完成餐厅创建后可查看行业菜单与历史菜单', 'wizard') : "onclick=\"goMenuQuery()\""}>
-        <span class="ti" style="background:#F3E8FF">📋</span>
-        <span class="tn">我的菜单</span><span class="td">查看已生成菜单、确认并生成订货单</span>
+      <button class="tile-big func-tile" ${stage === 1 ? lockTile('完成餐厅创建后可查看行业菜单与历史菜单', 'wizard') : "onclick=\"goMenuQuery()\""} data-tour="home-func-menu">
+        <span class="ti">📋</span>
+        <span class="ft-title">我的菜单</span>
+        <span class="ft-sub">${pendingMenus ? `待确认 ${pendingMenus}` : '查看与确认菜单'}</span>
+        <span class="ft-cta">查看菜单 ›</span>
+        ${lastOpBadgeHtml('menu')}
       </button>
-      <button class="tile-big" style="grid-column:span 2" ${stage < 4 ? lockTile('生成并确认菜单后才能生成订货单', 'ai') : "onclick=\"go('orderHub')\""}>
-        <span class="ti" style="background:#FFF7E6">📦</span>
-        <span class="tn">订货单</span><span class="td">按日期确认并分享给供应商</span>
-        ${stage >= 4 && pending ? `<span class="stage-badge">待确认 ${pending}</span>` : ''}
+      <button class="tile-big func-tile func-wide" style="grid-column:span 2" ${stage < 4 ? lockTile('生成并确认菜单后才能生成订货单', 'ai') : "onclick=\"go('orderHub')\""} data-tour="home-func-order">
+        <span class="ti">📦</span>
+        <span class="ft-main">
+          <span class="ft-title">订货单</span>
+          <span class="ft-sub">${pendingOrders ? `待确认 ${pendingOrders}` : '按日期确认订货'}</span>
+        </span>
+        <span class="ft-cta">查看订货 ›</span>
+        ${lastOpBadgeHtml('orderHub') || lastOpBadgeHtml('order')}
       </button>
     </div>
+  </div>
+  <div class="sec" style="margin-top:10px" data-tour="home-quick">
+    <div class="sec-title"><h3>餐厅数据</h3></div>
+    <div class="quick">
+      <button onclick="openPage('canteen')" style="position:relative" data-tour="home-quick-canteen"><span class="qi" style="background:#E6F2FC">🏢</span>我的餐厅${lastOpBadgeHtml('canteen') || (state.newUser && !state.canteenTouched ? '<i class="stage-badge red">待确认</i>' : '')}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${c.types.length} 种餐型</span></button>
+      <button onclick="openPage('foodlib')" style="position:relative" data-tour="home-quick-food"><span class="qi" style="background:#E8FFEA">🥬</span>食材库${lastOpBadgeHtml('foodlib')}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${state.importStats ? state.importStats.foods.toLocaleString() : INGREDIENTS.length} 项</span></button>
+      <button onclick="openPage('dishLib')" style="position:relative" data-tour="home-quick-dish"><span class="qi" style="background:#FFF1EC">🍲</span>菜品库${lastOpBadgeHtml('dishLib') || (stage === 2 && !state.importStats ? '<i class="stage-badge" style="right:2px;top:2px">待配置</i>' : '')}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${state.importStats ? '1.2 万+ 道' : dishPool().length + ' 道'}</span></button>
+      <button onclick="openPage('industry')" style="position:relative" data-tour="home-quick-industry"><span class="qi" style="background:#F3E8FF">📚</span>行业菜单库${lastOpBadgeHtml('industry')}<span style="font-size:9.5px;color:var(--muted2);font-weight:400;margin-top:-3px">${REC_INDUSTRIES.length} 个行业</span></button>
+    </div>
+    ${state.importStats ? `<div class="muted2" style="margin:6px 2px 0">已导入 ${state.importStats.dishes.toLocaleString()} 道菜品 · ${state.importStats.foods.toLocaleString()} 项食材 · ${state.importStats.menus} 套行业菜单</div>` : ''}
   </div>`;
 }
 function showLocked(msg, page) {
@@ -2056,16 +3291,26 @@ function showLocked(msg, page) {
     </div>`);
 }
 /* ---- 工作台背景 ---- */
+function bgBlurPct(px) { return Math.round(Math.max(0, Math.min(20, Number(px) || 0)) / 20 * 100); }
 function openHomeBg() {
   openSheet(`
     <h4>工作台背景</h4>
-    <div class="s-sub">选择实景图，应用到工作台整页背景</div>
+    <div class="s-sub">选择实景图，应用到工作台与功能页面背景</div>
     <div class="bg-grid">
       ${HOME_BGS.map(b => `<button class="bg-item ${state.homeBg === b.key ? 'on' : ''}" onclick="setHomeBg('${b.key}')">
-        <img src="../${b.img}" alt="${b.name}"><span>${b.name}</span>
+        ${b.img ? `<img src="../${b.img}" alt="${b.name}">` : '<span class="bg-white-prev"></span>'}<span>${b.name}</span>
       </button>`).join('')}
     </div>
-    <div class="muted2" style="margin-top:12px;text-align:center">背景会同步应用到工作台头部与整页底纹</div>`);
+    <div class="muted2" style="margin-top:12px;text-align:center">背景已自动柔化，暂不支持调整模糊度</div>`);
+}
+function setBgBlur(pct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  state.bgBlur = Math.round(p / 100 * 20);
+  const ph = $('phone');
+  if (ph) ph.style.setProperty('--bg-blur', state.bgBlur + 'px');
+  const val = $('bgBlurVal');
+  if (val) val.textContent = p + '%';
+  try { localStorage.setItem('ss_h5_bg_blur', String(state.bgBlur)); } catch (e) {}
 }
 function setHomeBg(key) {
   state.homeBg = key;
@@ -2262,13 +3507,11 @@ function calHTML(dates, offset, summary, pickFn, weekFn, quickFn, quickOpts) {
 function setRecIndustry(k) { state.recIndustry = k; render(); }
 function setMenuSubTab(t) { state.menuSubTab = t; render(); }
 function viewMenu() {
-  const q = guideQuestion('menu');
-  return `<div class="row" style="margin:4px 0 10px;align-items:center">
+  return `<div class="row" style="margin:4px 0 10px;align-items:center" data-tour="menu-tabs">
     <div class="page-tabs grow">
       <button class="${state.menuSubTab === 'mine' ? 'on' : ''}" onclick="setMenuSubTab('mine')">我的菜单</button>
       <button class="${state.menuSubTab === 'shared' ? 'on' : ''}" onclick="setMenuSubTab('shared')">分享的菜单</button>
     </div>
-    ${q}
   </div>
   ${state.menuSubTab === 'shared' ? viewSharedMenus() : viewMyHistory()}`;
 }
@@ -2286,14 +3529,61 @@ function recQtyOK(m) {
   if (state.recQty === '200道以上') return m.dishes > 200;
   return true;
 }
+function allRecMenus() { return REC_INDUSTRIES.flatMap(x => REC_MENUS[x.key] || []); }
+function recFavList() {
+  const q = (state.recFavQ || '').trim();
+  return allRecMenus().filter(m => state.favMenus.has(m.id)).filter(m => !q || m.name.includes(q));
+}
+function recCardHtml(m) {
+  const liked = state.recLikes.has(m.id);
+  const faved = state.favMenus.has(m.id);
+  const likeCount = (m.likes || 0) + (liked ? 1 : 0);
+  return `<div class="tile-big" style="width:100%;padding-bottom:30px;cursor:pointer" onclick="openRecMenu('${m.id}')">
+    <span class="ti" style="background:#E6F2FC">${m.cover}</span>
+    <span class="fav-star ${faved ? 'on' : ''}" title="${faved ? '取消收藏' : '收藏'}" onclick="event.stopPropagation();toggleFavMenu('${m.id}')">${faved ? '★' : '☆'}</span>
+    <span class="tn" style="font-size:13.5px">${m.name}</span>
+    <span class="td">${state.recTab === 'fav' ? m.industry + ' · ' : ''}${m.meal} · 每天最多 ${m.maxDaily} 道 · 周 ${m.dishes} 道</span>
+    <span class="like-dot ${liked ? 'on' : ''}" onclick="event.stopPropagation();toggleRecLike('${m.id}')">👍 ${likeCount}</span>
+    <span class="share-dot" onclick="event.stopPropagation();shareRecMenu('${m.id}')">应用 ${m.shares || 0}</span>
+  </div>`;
+}
+function setRecTab(t) { state.recTab = t; render(); }
+function setRecFavQ(v) {
+  state.recFavQ = v;
+  const list = recFavList();
+  const box = $('recFavList');
+  if (box) box.innerHTML = list.length ? list.map(recCardHtml).join('') : '<div class="card" style="grid-column:span 2"><div class="empty">没有找到匹配的收藏菜单</div></div>';
+  const c = $('recFavCount');
+  if (c) c.textContent = `${list.length} 个收藏菜单`;
+}
+function toggleFavMenu(id) {
+  state.favMenus.has(id) ? state.favMenus.delete(id) : state.favMenus.add(id);
+  try { localStorage.setItem('ss_h5_fav_menus', JSON.stringify([...state.favMenus])); } catch (e) {}
+  render();
+}
 function viewRecMenus() {
+  const tabs = `<div class="row" style="margin:0 0 10px;align-items:center" data-tour="rec-tabs">
+    <div class="page-tabs grow">
+      <button class="${state.recTab === 'fav' ? '' : 'on'}" onclick="setRecTab('all')">行业菜单</button>
+      <button class="${state.recTab === 'fav' ? 'on' : ''}" onclick="setRecTab('fav')">我的收藏</button>
+    </div>
+  </div>`;
+  if (state.recTab === 'fav') {
+    const favs = recFavList();
+    return `${tabs}
+    <input class="search-input" style="width:100%;margin-bottom:10px" value="${(state.recFavQ || '').replace(/"/g, '&quot;')}" placeholder="搜索我收藏的菜单" oninput="setRecFavQ(this.value)">
+    <div class="muted2" id="recFavCount" style="margin:0 2px 8px">${favs.length} 个收藏菜单 · 点击菜单右上角 ☆ 收藏</div>
+    <div class="tiles-2" id="recFavList">
+      ${favs.length ? favs.map(recCardHtml).join('') : `<div class="card" style="grid-column:span 2"><div class="empty">${state.favMenus.size ? '没有找到匹配的收藏菜单' : '还没有收藏菜单，点击菜单右上角 ☆ 即可收藏'}</div></div>`}
+    </div>`;
+  }
   const ind = REC_INDUSTRIES.find(x => x.key === state.recIndustry) || REC_INDUSTRIES[0];
   const likeOf = m => (m.likes || 0) + (state.recLikes.has(m.id) ? 1 : 0);
   const shareOf = m => m.shares || 0;
   const list = (REC_MENUS[ind.key] || []).filter(recQtyOK).filter(m => state.recMeal === '全部' || m.meal === state.recMeal)
     .sort((a, b) => shareOf(b) - shareOf(a) || likeOf(b) - likeOf(a));
-  return `
-  <div class="chips" style="gap:7px;margin:0 0 10px">
+  return `${tabs}
+  <div class="chips" style="gap:7px;margin:0 0 10px" data-tour="rec-industry">
     ${REC_INDUSTRIES.map(x => `<button class="chip ${x.key === ind.key ? 'on' : ''}" onclick="setRecIndustry('${x.key}')">${x.icon} ${x.name}</button>`).join('')}
   </div>
   <div class="filter-lb" style="margin-top:0">餐型</div>
@@ -2305,17 +3595,8 @@ function viewRecMenus() {
     ${['全部', '100道以内', '100-200道', '200道以上'].map(q => `<button class="chip ${state.recQty === q ? 'on' : ''}" onclick="setRecQty('${q}')">${q}</button>`).join('')}
   </div>
   <div class="muted2" style="margin:0 2px 8px">${ind.name} · ${list.length} 个行业菜单 · ${state.recMeal === '全部' ? '' : state.recMeal + ' · '}按应用次数排序 · 点击查看菜单</div>
-  <div class="tiles-2">
-    ${list.length ? list.map(m => {
-      const liked = state.recLikes.has(m.id);
-      return `<div class="tile-big" style="width:100%;padding-bottom:30px;cursor:pointer" onclick="openRecMenu('${m.id}')">
-      <span class="ti" style="background:#E6F2FC">${m.cover}</span>
-      <span class="tn" style="font-size:13.5px">${m.name}</span>
-      <span class="td">${m.meal} · 每天最多 ${m.maxDaily} 道 · 周 ${m.dishes} 道</span>
-      <span class="like-dot ${liked ? 'on' : ''}" onclick="event.stopPropagation();toggleRecLike('${m.id}')">👍 ${likeOf(m)}</span>
-      <span class="share-dot" onclick="event.stopPropagation();shareRecMenu('${m.id}')">应用 ${shareOf(m)}</span>
-    </div>`;
-    }).join('') : '<div class="card" style="grid-column:span 2"><div class="empty">当前筛选下暂无菜单，调整筛选试试</div></div>'}
+  <div class="tiles-2" data-tour="rec-list">
+    ${list.length ? list.map(recCardHtml).join('') : '<div class="card" style="grid-column:span 2"><div class="empty">当前筛选下暂无菜单，调整筛选试试</div></div>'}
   </div>
   <div class="muted2" style="text-align:center;margin:14px 0 4px">行业菜单来自常用菜单模板，可直接借鉴使用</div>`;
 }
@@ -2344,9 +3625,12 @@ function showRecMenuSheet() {
     return Array.from({ length: Math.min(3, pool.length) }, (_, k) => pool[(start + k) % pool.length]);
   })();
   openSheet(`
-    <h4>${m.name}</h4>
-    <div class="row" style="margin-top:2px">
-      <div class="s-sub grow" style="margin:0">${m.industry} · ${m.meal} · 每天最多 ${m.maxDaily} 道 · 周 ${m.dishes} 道 · 应用 ${m.shares} 次</div>
+    <div class="row" style="align-items:flex-start;gap:8px;margin-top:2px">
+      <div class="grow">
+        <h4 style="margin-bottom:2px">${m.name}</h4>
+        <div class="s-sub" style="margin:0">${m.industry} · ${m.meal} · 每天最多 ${m.maxDaily} 道 · 周 ${m.dishes} 道 · 应用 ${m.shares} 次</div>
+      </div>
+      <button class="sheet-help" title="功能说明" onclick="openRecMenuHelp()">?</button>
       <button class="btn sm ghost" onclick="shareRecMenu('${m.id}')">分享</button>
     </div>
     <div class="chips" style="gap:6px;margin-top:12px">
@@ -2372,6 +3656,21 @@ function showRecMenuSheet() {
       <button class="btn line" onclick="downloadRecMenu()">下载菜单</button>
       <button class="btn" onclick="openApplyRecMenu()">应用菜单</button>
     </div>`);
+  $('sheet').classList.add('tall');
+}
+function openRecMenuHelp() {
+  openSheet(`
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <h4 class="grow">行业菜单 · 功能说明</h4>
+      <button class="sheet-help" onclick="showRecMenuSheet()">×</button>
+    </div>
+    <div class="s-sub">这里展示同行的周菜单，供你参考或直接套用</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="guide-step"><b>1</b><span>按周几、餐次、部门查看菜品，点菜品可查看食材。</span></div>
+      <div class="guide-step"><b>2</b><span>「分享」可把这份行业菜单发给同事参考。</span></div>
+      <div class="guide-step"><b>3</b><span>「应用菜单」可整周套用，或只选择日期餐次套用。</span></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="showRecMenuSheet()">返回菜单</button></div>`);
   $('sheet').classList.add('tall');
 }
 function downloadRecMenu() {
@@ -2402,11 +3701,13 @@ function viewSharedMenus() {
         return `<div class="list-row shared-menu-row" data-name="${name.replace(/"/g, '&quot;')}" onclick="showSharedMenu('${s.id}')">
           <div class="dish-thumb" style="background:#E6F2FC">📋</div>
           <div class="grow">
-            <div style="font-weight:600;font-size:13.5px">${name}</div>
+            <div class="row" style="gap:4px">
+              <span class="shared-menu-name" style="font-weight:600;font-size:13.5px">${name}</span>
+              <button class="name-edit" title="编辑名称" onclick="event.stopPropagation();beginSharedNameEdit('${s.id}', this.parentElement.querySelector('.shared-menu-name'))">✎</button>
+            </div>
             <div class="muted2">${s.from} · ${s.canteen}</div>
             <div class="muted2">${s.time} 分享 · ${s.days} 天 · ${s.dishes} 道菜</div>
           </div>
-          <button class="more" style="padding:0 2px" onclick="event.stopPropagation();openSharedMenuRename('${s.id}')">编辑</button>
           <span class="chev">›</span>
         </div>`;
       }).join('')}
@@ -2425,26 +3726,30 @@ function filterSharedMenuRows(kw) {
   const empty = document.getElementById('sharedMenuEmpty');
   if (empty) empty.style.display = visible ? 'none' : '';
 }
-function openSharedMenuRename(id) {
+function beginSharedNameEdit(id, nameEl, after) {
   const s = SHARED_MENUS.find(x => x.id === id);
-  if (!s) return;
-  openSheet(`
-    <h4>编辑菜单名称</h4>
-    <div class="s-sub">仅修改展示名称，不影响分享内容</div>
-    <div class="field"><label>菜单名称</label><input id="sharedMenuNameInput" maxlength="40" value="${sharedMenuName(s).replace(/"/g, '&quot;')}" placeholder="请输入菜单名称"></div>
-    <div style="display:flex;gap:10px;margin-top:14px">
-      <button class="btn line" onclick="closeSheet()">取消</button>
-      <button class="btn" onclick="saveSharedMenuName('${id}')">保存</button>
-    </div>`);
-}
-function saveSharedMenuName(id) {
-  const s = SHARED_MENUS.find(x => x.id === id);
-  if (!s) return;
-  const v = $('sharedMenuNameInput').value.trim();
-  if (!v) { toast('请输入菜单名称'); return; }
-  s.customName = v;
-  closeSheet(); render();
-  toast('菜单名称已更新');
+  if (!s || !nameEl || nameEl.querySelector('input')) return;
+  const old = sharedMenuName(s);
+  nameEl.innerHTML = `<input class="shared-name-input" value="${old.replace(/"/g, '&quot;')}">`;
+  const inp = nameEl.querySelector('input');
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    const v = inp.value.trim();
+    if (save && v && v !== old) {
+      s.customName = v;
+      toast('菜单名称已更新');
+    }
+    if (after) after(); else render();
+  };
+  inp.onclick = e => e.stopPropagation();
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') finish(false);
+  };
+  inp.onblur = () => finish(true);
 }
 function showSharedMenu(id) {
   const s = SHARED_MENUS.find(x => x.id === id);
@@ -2466,13 +3771,20 @@ function renderSharedMenuSheet() {
   const start = (idx * 3 + state.sharedMenuDay * 2 + mi * 3) % DISHES.length;
   const picks = Array.from({ length: 3 }, (_, k) => DISHES[(start + k) % DISHES.length]);
   openSheet(`
-    <h4>${sharedMenuName(s)}</h4>
-    <div class="s-sub">${s.from} · ${s.canteen} · ${s.time} 分享</div>
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <div class="grow">
+        <h4 style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <span class="shared-menu-name">${sharedMenuName(s)}</span>
+          <button class="name-edit" title="编辑名称" onclick="beginSharedNameEdit('${s.id}', this.parentElement.querySelector('.shared-menu-name'), renderSharedMenuSheet)">✎</button>
+        </h4>
+        <div class="s-sub" style="margin-bottom:0">${s.from} · ${s.canteen} · ${s.time} 分享</div>
+      </div>
+      <button class="sheet-help" title="功能说明" onclick="openSharedMenuHelp()">?</button>
+    </div>
     <div class="row" style="gap:6px;margin-top:8px">
       <span class="tag blue">${s.days} 天</span>
       <span class="tag gray">${s.dishes} 道菜</span>
       <span class="tag gray">分享编号 ${s.id}</span>
-      <button class="more" style="margin-left:auto;padding:0" onclick="openSharedMenuRename('${s.id}')">编辑名称</button>
     </div>
     <div class="muted2" style="margin-top:6px">分享编号固化菜单快照，分享后的改菜不影响本菜单</div>
     <div class="chips" style="gap:6px;margin-top:12px">
@@ -2494,6 +3806,22 @@ function renderSharedMenuSheet() {
       <button class="btn line" onclick="closeSheet()">关闭</button>
       <button class="btn" onclick="toast('分享的菜单已下载（原型演示）')">下载菜单</button>
     </div>`);
+  $('sheet').classList.add('tall');
+}
+function openSharedMenuHelp() {
+  openSheet(`
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <h4 class="grow">分享的菜单 · 功能说明</h4>
+      <button class="sheet-help" onclick="renderSharedMenuSheet()">×</button>
+    </div>
+    <div class="s-sub">别人分享给你的菜单，只能查看，不会写入你的菜单</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="guide-step"><b>1</b><span>点菜单名称旁的 ✎ 可直接改名，只改显示名称，不影响分享内容。</span></div>
+      <div class="guide-step"><b>2</b><span>按周几、餐次查看菜品，点菜品可查看用了哪些食材。</span></div>
+      <div class="guide-step"><b>3</b><span>分享编号固化当时的菜单，对方之后改菜不影响这里。</span></div>
+      <div class="guide-step"><b>4</b><span>可下载菜单；如需使用，请在自己餐厅重新生成菜单。</span></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="renderSharedMenuSheet()">返回菜单</button></div>`);
   $('sheet').classList.add('tall');
 }
 function defaultApplyCells(w) {
@@ -2551,8 +3879,13 @@ function renderApplyRecMenu() {
   const applyDays = new Set(Array.from(cells).map(k => k.split('|')[0]));
   const take = Math.min(6, Math.max(4, Math.round(m.maxDaily / 2)));
   openSheet(`
-    <h4>应用菜单</h4>
-    <div class="s-sub">选择整周或按日期餐次选择，并选择餐型与复制方式</div>
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <div class="grow">
+        <h4 style="margin-bottom:4px">应用菜单</h4>
+        <div class="s-sub" style="margin-bottom:0">选择整周或按日期餐次选择，并选择餐型与复制方式</div>
+      </div>
+      <button class="sheet-help" title="功能说明" onclick="openApplyMenuHelp()">?</button>
+    </div>
     <div class="cal-head" style="margin-top:10px">
       <button class="cal-nav" onclick="recApplyWeekStep(-1)">‹</button>
       <div class="grow" style="text-align:center;font-weight:600;font-size:13.5px">${weekText(w)}<span class="muted2" style="font-weight:400;margin-left:6px">${md(days[0])} - ${md(days[6])}</span></div>
@@ -2582,9 +3915,25 @@ function renderApplyRecMenu() {
       <div class="muted2" style="margin-top:4px">每天约 ${take} 道菜 · 应用后为待确认菜单，可在我的菜单继续编辑</div>
     </div>
     <div style="display:flex;gap:10px;margin-top:14px">
-      <button class="btn line" onclick="showRecMenuSheet()">返回菜单</button>
+      <button class="btn line" onclick="showRecMenuSheet()">返回</button>
       <button class="btn" onclick="applyRecMenu()">确认应用</button>
     </div>`);
+  $('sheet').classList.add('tall');
+}
+function openApplyMenuHelp() {
+  openSheet(`
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <h4 class="grow">应用菜单 · 功能说明</h4>
+      <button class="sheet-help" onclick="renderApplyRecMenu()">×</button>
+    </div>
+    <div class="s-sub">把行业菜单套用到自己的菜单，应用后为待确认状态</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="guide-step"><b>1</b><span>整周：一次性套用 7 天；选择日期餐次：只套用勾选的范围。</span></div>
+      <div class="guide-step"><b>2</b><span>框架复制：保留现有菜品，补充行业菜单并去重。</span></div>
+      <div class="guide-step"><b>3</b><span>全部复制：用行业菜单替换所选日期的菜品。</span></div>
+      <div class="guide-step"><b>4</b><span>应用后菜单为待确认，可在「我的菜单」继续修改。</span></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="renderApplyRecMenu()">返回应用菜单</button></div>`);
   $('sheet').classList.add('tall');
 }
 function applyRecMenu() {
@@ -2858,15 +4207,19 @@ function myMenuRow(w) {
   const dishes = list.reduce((s, m) => s + m.dishIds.length, 0);
   const allOk = weekAllConfirmed(list);
   const first = list[0], last = list[list.length - 1];
-  return `<div class="list-row" onclick="openMyMenuPage(${w})">
+  const justSaved = state.menuHighlightWeek === w && !allOk;
+  return `<div class="list-row${justSaved ? ' just-saved' : ''}" onclick="openMyMenuPage(${w})">
     <div class="dish-thumb" style="background:${allOk ? '#E8FFEA' : '#FFF7E6'}">📋</div>
     <div class="grow"><div style="font-weight:600;font-size:13.5px">${menuWeekName(w)}</div>
       <div class="muted2">${filled.length} 天 · ${dishes} 道菜</div></div>
+    ${justSaved ? '<span class="tag blue">刚暂存</span>' : ''}
     <span class="tag ${allOk ? 'green' : 'warn'}">${allOk ? '已确认' : '待确认'}</span>
     <span class="chev">›</span>
   </div>`;
 }
-function openMyMenuPage(w, focusDates) {
+let myMenuJumpHint = '';
+function openMyMenuPage(w, focusDates, pathHint) {
+  myMenuJumpHint = pathHint || '';
   state.myMenuWeek = w; state.cfWeek = w;
   const focusList = focusDates ? (Array.isArray(focusDates) ? focusDates : [focusDates]) : [];
   state.myMenuCells = focusList.length
@@ -2901,14 +4254,19 @@ function viewMyMenuPage() {
   const rows = selDays.map(k => {
     const m = dayMenus.find(x => x.date === k);
     const dishes = m.dishIds.map(id => DISHES.find(d => d.id === id)).filter(Boolean)
-      .map((d, i) => ({ d, meal: bucket(i) }))
+      .map((d, i) => ({ d, meal: (m.dishMeals && m.dishMeals[d.id]) || bucket(i) }))
       .filter(x => selMeals.has(x.meal))
       .filter(x => state.myMenuDept === '全部' || dishDept(x.d) === state.myMenuDept);
     return { m, dishes };
   });
   const dishCount = rows.reduce((s, r) => s + r.dishes.length, 0);
   return `
-  <div class="card">
+  ${myMenuJumpHint ? `<div class="card" style="background:#E6F2FC;border:1px solid #B9DDFF;display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <span class="tag blue">已跳转</span>
+    <span class="grow" style="font-size:12.5px">当前位置：${myMenuJumpHint}</span>
+    <button style="background:none;border:none;color:var(--muted2);font-size:16px;line-height:1;padding:0 2px" onclick="myMenuJumpHint='';render()">×</button>
+  </div>` : ''}
+  <div class="card" data-tour="menu-summary">
     <div class="row" style="gap:10px">
       <div class="grow">
         <div style="font-weight:600">${menuWeekName(w)}</div>
@@ -2918,7 +4276,7 @@ function viewMyMenuPage() {
     </div>
   </div>
   <div class="sec">
-    <div class="card" style="padding:10px 12px">
+    <div class="card" style="padding:10px 12px" data-tour="menu-filter">
       <div class="cal-head">
         <button class="cal-nav" onclick="shiftMyMenuWeek(-1)">‹</button>
         <div class="grow" style="text-align:center;font-weight:600;font-size:13.5px">${canteenLabel()} · ${state.meal}<span class="muted2" style="font-weight:400;margin-left:6px">${weekRangeText(w)}</span></div>
@@ -3001,6 +4359,39 @@ function shareRecMenu(id) {
   if (!m) return;
   openShareSheet(m.name, m.industry + ' · 每天最多 ' + m.maxDaily + ' 道 · 应用 ' + m.shares + ' 次', 'industry-menu');
 }
+function weekOrderExists(w) {
+  if (state.orderWeeks && state.orderWeeks.has(w)) return true;
+  return weekMenus(w).some(m => m.dishIds.length && state.orderDone.has(m.date));
+}
+function confirmWeekAndOrderWithConfirm(w, fromAi) {
+  const filled = weekMenus(w).filter(m => m.dishIds.length);
+  if (!filled.length) { toast('该周还没有菜单，无法生成订货单'); return; }
+  if (weekOrderExists(w)) {
+    openSheet(`<h4>该周期订货单已生成</h4>
+      <div class="s-sub">当前餐型本周订货单已生成。继续确认菜单并生成，将替换原订货单。</div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn line" onclick="closeSheet()">取消</button>
+        <button class="btn" onclick="closeSheet();doReplaceOrdersAndConfirm(${w}, ${fromAi ? 'true' : 'false'})">继续生成（替换原订货单）</button>
+      </div>`);
+    return;
+  }
+  doReplaceOrdersAndConfirm(w, fromAi);
+}
+function doReplaceOrdersAndConfirm(w, fromAi) {
+  if (fromAi) {
+    state.aiJustSaved = false;
+    state.aiJustConfirmed = true;
+    state.menuHighlightWeek = null;
+  }
+  weekMenus(w).forEach(m => {
+    if (m.dishIds.length) {
+      state.orderDone.delete(m.date);
+      state.orderDeleted.delete(m.date);
+    }
+  });
+  state.orderWeeks.add(w);
+  confirmWeekAndOrder(w);
+}
 function confirmWeekAndOrder(w) {
   const list = weekMenus(w);
   const filled = list.filter(m => m.dishIds.length);
@@ -3009,6 +4400,12 @@ function confirmWeekAndOrder(w) {
   const ts = n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate())
     + ' ' + pad2(n.getHours()) + ':' + pad2(n.getMinutes());
   filled.forEach(m => { m.status = '已确认'; m.confirmedAt = ts; });
+  if (state.aiSavedWeek === w) {
+    state.aiJustSaved = false;
+    state.aiJustConfirmed = true;
+  }
+  state.menuHighlightWeek = null;
+  saveAiDraft();
   closeSheet();
   state.orderSuccessWeek = w;
   state.ordersGenerated = true;
@@ -3036,8 +4433,9 @@ function viewOrderSuccess() {
     </div>
   </div>
   <div class="sec" style="display:flex;gap:10px">
-    <button class="btn line" onclick="goMenuHistory()">返回菜单</button>
-    <button class="btn" onclick="goFirstOrder(${w})">去订货单</button>
+    <button class="btn line" onclick="go(homeTab())">返回首页</button>
+    <button class="btn line" onclick="backToAiMenu()">返回上一步</button>
+    <button class="btn" onclick="goFirstOrder()">去订货单</button>
   </div>`;
 }
 function viewAiSaved() {
@@ -3064,21 +4462,17 @@ function viewAiSaved() {
     </div>
   </div>
   <div class="sec" style="display:flex;gap:10px">
-    <button class="btn line" onclick="go('${homeTab()}')">${FEATURE_FLAGS.homeWorkbench ? '返回工作台' : '返回菜单生成'}</button>
-    <button class="btn" onclick="openMyMenuPage(${w})">去确认菜单</button>
+    <button class="btn line" onclick="go(homeTab())">返回首页</button>
+    <button class="btn line" onclick="backToAiMenu()">返回上一步</button>
+    <button class="btn" onclick="goMenuQueryFromSaved()">去我的菜单</button>
   </div>`;
 }
 function goMenuHistory() {
   state.tab = 'menu'; state.sub = null; state.menuTab = 'hist'; state.menuSubTab = 'mine';
   render();
 }
-function goFirstOrder(w) {
-  const list = weekMenus(w);
-  const today = dkey(new Date());
-  const first = list.filter(m => m.dishIds.length).find(m => m.date >= today) || list.filter(m => m.dishIds.length)[0] || list[0];
-  const idx = first ? ORDER_DATES.findIndex(x => x.key === first.date) : -1;
-  state.orderDate = idx >= 0 ? idx : 0;
-  state.tab = 'orderHub'; state.sub = 'order';
+function goFirstOrder() {
+  state.tab = 'orderHub'; state.sub = null; state.orderTab = 'main';
   render();
 }
 function generateWeekOrders(w) {
@@ -3091,11 +4485,27 @@ function goMenuQuery() {
   state.tab = 'menu'; state.sub = null; state.menuTab = 'hist'; state.menuSubTab = 'mine';
   render();
 }
+function backToAiMenu() {
+  state.tab = 'ai'; state.sub = 'aiMenu';
+  render();
+}
+function backToAiStepPage() {
+  state.tab = 'ai'; state.sub = null;
+  render();
+}
+function goMenuQueryFromSaved() {
+  state.menuHighlightWeek = state.aiSavedWeek;
+  state.menuQKw = '';
+  state.menuQStatus = '全部';
+  state.menuQDates = new Set();
+  goMenuQuery();
+}
 function confirmAiAndOrder() {
+  if (state.aiJustConfirmed) { toast('该菜单已确认，无需重复确认'); return; }
   const dates = state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort();
   const first = dates.length ? MENUS.find(m => m.date === dates[0]) : null;
   const w = first ? first.week : 1;
-  confirmWeekAndOrder(w);
+  confirmWeekAndOrderWithConfirm(w, true);
 }
 
 /* ---- 菜单确认 ---- */
@@ -3122,7 +4532,10 @@ function weekRangeText(week) {
 }
 /* 业务名称：餐厅名称 + 餐型 + 日期范围 */
 function canteenLabel() { return (curCanteen() && curCanteen().name) || '我的餐厅'; }
-function menuWeekName(week) { return canteenLabel() + ' · ' + state.meal + ' · ' + weekRangeText(week); }
+function menuWeekName(week) {
+  const no = Math.max(1, ...weekMenus(week).map(m => m.menuNo || 1));
+  return canteenLabel() + ' · ' + state.meal + ' · ' + weekRangeText(week) + (no > 1 ? '（' + no + '）' : '');
+}
 function menuDayName(date) {
   const m = MENUS.find(x => x.date === date);
   return canteenLabel() + ' · ' + state.meal + ' · ' + (m ? m.md : date);
@@ -3156,7 +4569,6 @@ function viewMyMenus() {
   }).length, 0);
   if (!menusWithDishes().length) {
     return `
-    ${guideHTML('menu')}
     <div class="watermark-card">
       <div class="wm-txt">还没有菜单</div>
       <div class="wm-sub">菜品与食材已自动导入，生成一次菜单即可开始；也可先看样本菜单</div>
@@ -3168,7 +4580,6 @@ function viewMyMenus() {
     ${dishPool().length ? '' : '<div class="muted2" style="text-align:center;margin-top:10px">当前菜品库为空，完成餐厅创建后会自动加载 1 万+ 菜品数据</div>'}`;
   }
   return `
-  ${guideHTML('menu')}
   <div class="chips" style="margin:2px 0 10px">
     ${[0, 1].map(w => `<button class="chip ${state.cfWeek === w ? 'on' : ''}" onclick="setCfWeek(${w})">${weekName(w)}</button>`).join('')}
     ${pending ? `<span class="tag red" style="margin-left:auto;align-self:center">待确认 ${pending} 天</span>` : ''}
@@ -3272,21 +4683,41 @@ function viewDailyOrder(date) {
   state.tab = 'orderHub'; state.sub = 'order';
   closeSheet(); toast('已打开「' + (idx >= 0 ? ORDER_DATES[idx].md : '') + '」订货单'); render();
 }
+const MEAL_EMOJI = { '早餐': '🥣', '午餐': '🍚', '晚餐': '🍱', '夜宵': '🌙' };
 function openMenuAddDish(date) {
   const m = MENUS.find(x => x.date === date);
-  if (!m) return;
-  const avail = dishPool().filter(d => !m.dishIds.includes(d.id));
+  if (!m) { toast('未找到该日期的菜单，请刷新后重试'); return; }
+  const meals = activeMeals();
   openSheet(`
     <h4>新增菜品</h4>
-    <div class="s-sub">${dayLabel(date)} · 当前 ${m.dishIds.length} 道</div>
+    <div class="s-sub">${dayLabel(date)} · 请先选择要添加到哪一餐</div>
+    <div class="meal-pick">
+      ${meals.map(meal => `<button class="meal-pick-btn" onclick="openMenuAddDishMeal('${date}','${meal}')">
+        <span class="emoji">${MEAL_EMOJI[meal] || '🍽'}</span>
+        <span style="font-weight:600">${meal}</span>
+        <span class="muted2">${m.dishIds.filter((id, i) => ((m.dishMeals && m.dishMeals[id]) || meals[i % meals.length]) === meal).length} 道</span>
+      </button>`).join('')}
+    </div>
+    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+}
+function openMenuAddDishMeal(date, meal) {
+  const m = MENUS.find(x => x.date === date);
+  if (!m) { toast('未找到该日期的菜单，请刷新后重试'); return; }
+  const avail = dishPool().filter(d => !m.dishIds.includes(d.id));
+  openSheet(`
+    <h4>新增菜品 · ${meal}</h4>
+    <div class="s-sub">${dayLabel(date)} · ${meal} · 当前 ${m.dishIds.length} 道</div>
     <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px;max-height:360px;overflow:auto">
-      ${avail.length ? avail.map(d => `<div class="list-row" onclick="addMenuDish('${date}','${d.id}')">
+      ${avail.length ? avail.map(d => `<div class="list-row" onclick="addMenuDish('${date}','${d.id}','${meal}')">
         <div class="dish-thumb">${d.icon}</div>
         <div class="grow"><div style="font-weight:600">${d.name}</div><div class="muted2">${d.mealTime} · ${d.type} · ${dishQtyFor(d)} 份</div></div>
         <span class="tag blue">添加</span>
       </div>`).join('') : '<div class="empty">全部菜品已加入该菜单</div>'}
     </div>
-    <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="btn line" onclick="openMenuAddDish('${date}')">返回</button>
+      <button class="btn line" onclick="closeSheet()">取消</button>
+    </div>`);
 }
 function markMenuEdited(m) {
   if (m.status === '已确认') {
@@ -3295,14 +4726,16 @@ function markMenuEdited(m) {
   }
   return false;
 }
-function addMenuDish(date, id) {
+function addMenuDish(date, id, meal) {
   const m = MENUS.find(x => x.date === date);
   if (m && !m.dishIds.includes(id)) {
     m.dishIds.push(id);
+    if (meal) { m.dishMeals = m.dishMeals || {}; m.dishMeals[id] = meal; }
     const d = DISHES.find(x => x.id === id) || dishPool().find(x => x.id === id);
     if (d) { m.qty = m.qty || {}; m.qty[id] = dishQtyFor(d); }
     const re = markMenuEdited(m);
-    closeSheet(); toast(re ? '已添加，需重新确认菜单' : '已添加菜品'); render();
+    const msg = meal ? '已添加到' + meal : '已添加菜品';
+    closeSheet(); toast(re ? msg + '，需重新确认菜单' : msg); render();
   }
 }
 function openMenuDishDelete(date, id) {
@@ -3320,6 +4753,7 @@ function doRemoveMenuDish(date, id) {
   const m = MENUS.find(x => x.date === date);
   if (m) {
     m.dishIds = m.dishIds.filter(x => x !== id);
+    if (m.dishMeals) delete m.dishMeals[id];
     markMenuEdited(m);
   }
   closeSheet(); toast('已从菜单中删除'); render();
@@ -3337,6 +4771,7 @@ function syncAiMenus(silent) {
       MENUS.push(m);
     }
     m.dishIds = list.map(d => d.id);
+    m.mealType = state.meal;
     m.qty = {};
     list.forEach(d => { m.qty[d.id] = dishQtyFor(d); });
     if (m.status !== '已确认') { m.status = '待确认'; m.confirmedAt = ''; }
@@ -3348,11 +4783,25 @@ function syncAiMenus(silent) {
 /* ---- 菜品库 ---- */
 function libFiltered() {
   const q = (state.libQ || '').trim();
-  return dishPool().filter(d => (state.libMeal === '全部' || d.meal === state.libMeal) && (!q || d.name.includes(q)));
+  return dishPool().filter(d => {
+    if (state.libTab === 'fav' && !state.favDishes.has(d.id)) return false;
+    if (state.libType !== '全部' && d.type !== state.libType) return false;
+    if (state.libMeal !== '全部' && d.meal !== state.libMeal) return false;
+    if (q && !d.name.includes(q)) return false;
+    return true;
+  });
+}
+function libEmptyHtml() {
+  if (state.libTab === 'fav') return state.favDishes.size ? '没有找到匹配的收藏菜品' : '还没有收藏菜品，点击菜品右侧 ☆ 即可收藏';
+  return '没有找到匹配的菜品';
+}
+function libCountText(list) {
+  return state.libTab === 'fav' ? `已收藏 ${list.length} 道 · 点击菜品编辑食材配置` : `${list.length} 道 · 点击菜品编辑食材配置`;
 }
 function dishLibRows(list) {
   return list.length ? list.map(d => {
     const rs = dishAnomalyReasons(d);
+    const fav = state.favDishes.has(d.id);
     return `<div class="list-row" onclick="openDish('${d.id}','dishLib')">
     <div class="dish-thumb">${d.icon}</div>
     <div class="grow">
@@ -3360,19 +4809,27 @@ function dishLibRows(list) {
       <div class="muted2">${d.meal} · ${d.mealTime} · ${d.type} · ${d.gramOnly ? '克重已配置' : '成本 ' + money(d.cost)}${d.canteen ? ' · ' + d.canteen : ''}</div>
       ${rs.length ? `<div style="font-size:11.5px;color:#D83931;margin-top:2px">异常：${rs.join(' · ')}</div>` : ''}
     </div>
+    <button class="fav-btn ${fav ? 'on' : ''}" title="${fav ? '取消收藏' : '收藏'}" onclick="event.stopPropagation();toggleFavDish('${d.id}')">${fav ? '★' : '☆'}</button>
     ${dishStatusHtml(d)}
     <span class="chev">›</span>
   </div>`;
-  }).join('') : '<div class="empty">没有找到匹配的菜品</div>';
+  }).join('') : `<div class="empty">${libEmptyHtml()}</div>`;
 }
+function setLibTab(t) { state.libTab = t; render(); }
+function setLibType(t) { state.libType = t; render(); }
 function setLibMeal(m) { state.libMeal = m; render(); }
+function toggleFavDish(id) {
+  state.favDishes.has(id) ? state.favDishes.delete(id) : state.favDishes.add(id);
+  try { localStorage.setItem('ss_h5_fav_dishes', JSON.stringify([...state.favDishes])); } catch (e) {}
+  render();
+}
 function setLibQ(v) {
   state.libQ = v;
   const list = libFiltered();
   const box = $('libList');
   if (box) box.innerHTML = dishLibRows(list);
   const c = $('libCount');
-  if (c) c.textContent = `${list.length} 道 · 点击菜品编辑食材配置`;
+  if (c) c.textContent = libCountText(list);
 }
 function viewDishLib() {
   const all = dishPool();
@@ -3391,12 +4848,23 @@ function viewDishLib() {
   }
   return `
   ${state.importStats ? importBannerHtml('dishlib_import', '菜品数据', `<b>已自动导入 ${state.importStats.dishes.toLocaleString()} 道菜品 · 可直接编辑食材与成本</b><br>${state.importStats.foods.toLocaleString()} 项食材数据已同步，下方展示常用 ${all.length} 道菜品`) : ''}
-  <div class="card" style="padding:12px">
+  <div class="row" style="margin:0 0 10px;align-items:center" data-tour="lib-tabs">
+    <div class="page-tabs grow">
+      <button class="${state.libTab === 'fav' ? '' : 'on'}" onclick="setLibTab('all')">全部菜品</button>
+      <button class="${state.libTab === 'fav' ? 'on' : ''}" onclick="setLibTab('fav')">我的收藏</button>
+    </div>
+  </div>
+  <div class="card" style="padding:12px" data-tour="lib-filter">
     <input class="search-input" style="width:100%" value="${(state.libQ || '').replace(/"/g, '&quot;')}" placeholder="搜索菜品名称" oninput="setLibQ(this.value)">
-    <div class="chips" style="gap:6px;margin-top:8px">
+    <div class="filter-lb" style="margin-top:10px">餐型</div>
+    <div class="chips" style="gap:6px">
       ${['全部', '零点餐', '自助餐'].map(m => `<button class="chip ${state.libMeal === m ? 'on' : ''}" style="height:28px;padding:0 12px;font-size:11.5px" onclick="setLibMeal('${m}')">${m}</button>`).join('')}
     </div>
-    <div class="muted2" id="libCount" style="margin-top:8px">${list.length} 道 · 点击菜品编辑食材配置</div>
+    <div class="filter-lb" style="margin-top:10px">菜品类型</div>
+    <div class="chips" style="gap:6px">
+      ${['全部', ...DT_TYPES].map(t => `<button class="chip ${state.libType === t ? 'on' : ''}" style="height:26px;padding:0 10px;font-size:11px" onclick="setLibType('${t}')">${t === '全部' ? '全部类型' : t}</button>`).join('')}
+    </div>
+    <div class="muted2" id="libCount" style="margin-top:8px">${libCountText(list)}</div>
   </div>
   <div class="sec">
     <div class="card" style="padding:0 12px" id="libList">
@@ -3519,7 +4987,7 @@ function saveNewDish() {
   };
   if (state.newUser) state.myDishes.push(dish); else DISHES.push(dish);
   state.nd = null;
-  state.libQ = ''; state.libMeal = '全部';
+  state.libQ = ''; state.libMeal = '全部'; state.libType = '全部'; state.libTab = 'all';
   closeSheet(); toast('已新增菜品「' + dish.name + '」');
   state.sub = 'dishLib'; render();
 }
@@ -3877,7 +5345,23 @@ function dayMealMatrix(days, selected, avail, onclickName) {
     }).join('')}
   </div>`;
 }
-function setAiStep(n) { state.aiStep = n; render(); }
+function applyAiStep(n) { state.aiStep = n; state.aiLastStep = n; saveAiDraft(); render(); }
+function setAiStep(n) {
+  if (n === 2 && (state.aiStep || 1) === 1) {
+    const info = aiExistingMenuInfo();
+    if (info) {
+      const status = info.pending ? '待确认' : '已确认';
+      openSheet(`<h4>当前餐型本周已有菜单</h4>
+        <div class="s-sub">${canteenLabel()} · ${state.meal} · ${weekRangeText(state.cfgWeek)} 已存在${status}菜单。<br>继续进入第 2 步将基于当前配置重新生成，是否继续？</div>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn line" onclick="closeSheet()">取消</button>
+          <button class="btn" onclick="closeSheet();applyAiStep(${n})">继续</button>
+        </div>`);
+      return;
+    }
+  }
+  applyAiStep(n);
+}
 function pickAiDate(key) {
   const dates = state.cfgDates;
   if (dates.has(key)) {
@@ -3886,9 +5370,13 @@ function pickAiDate(key) {
   } else {
     const wk = dkey(weekStartOf(dparse(key)));
     const cross = Array.from(dates).some(k => dkey(weekStartOf(dparse(k))) !== wk);
-    if (cross) { dates.clear(); toast('不支持跨周生成，已按新的一周重新选择'); }
+    if (cross) { dates.clear(); toast('不支持跨周选择，已按新的一周重新选择'); }
     dates.add(key);
   }
+  /* 选中日期后按全部已配置餐次同步生成单元 */
+  const ms = aiMealConfig();
+  state.cfgCells = new Set(Array.from(dates).flatMap(k => ms.map(m => k + '|' + m)));
+  syncAiFromCells();
   render();
 }
 function shiftAiWeek(delta) {
@@ -3906,6 +5394,32 @@ function resetAiDates() {
 }
 function genQtyStep(t, delta) {
   state.genQty[t] = Math.min(9, Math.max(0, (state.genQty[t] || 0) + delta));
+  render();
+}
+function openQuotaTypePicker() {
+  const rest = QUOTA_TYPE_OPTIONS.filter(t => !state.genTypes.includes(t));
+  openSheet(`
+    <h4>添加菜品类型</h4>
+    <div class="s-sub">选择要加入菜品配额的类型，添加后可设置数量</div>
+    <div class="chips" style="gap:8px">
+      ${rest.length ? rest.map(t => `<button class="chip" style="height:32px;padding:0 12px;font-size:12px" onclick="addQuotaType('${t}')">＋ ${t}</button>`).join('') : '<div class="muted2" style="padding:8px 0">可选类型已全部添加</div>'}
+    </div>
+    <div style="margin-top:16px"><button class="btn line" onclick="closeSheet()">关闭</button></div>`);
+}
+function addQuotaType(t) {
+  if (t && !state.genTypes.includes(t)) {
+    state.genTypes.push(t);
+    state.genQty[t] = 0;
+    toast('已添加「' + t + '」，可设置数量');
+  }
+  closeSheet();
+  render();
+}
+function removeQuotaType(t) {
+  if (state.genTypes.length <= 1) { toast('至少保留一个菜品类型'); return; }
+  state.genTypes = state.genTypes.filter(x => x !== t);
+  delete state.genQty[t];
+  toast('已删除「' + t + '」');
   render();
 }
 function toggleGenMeal(m) {
@@ -3952,6 +5466,19 @@ function aiResultDishes() {
     && (state.rMeal === '全部' || d.mealTime === state.rMeal)
     && (state.rType === '全部' || d.type === state.rType));
 }
+function aiStepsBarHtml() {
+  const step = Math.min(state.aiStep || 1, 4);
+  const stepName = AI_STEP_NAMES[step - 1];
+  const nextName = step < 4 ? AI_STEP_NAMES[step] : '';
+  return `<div class="card" style="padding:10px 12px" data-tour="ai-steps">
+    <div class="row" style="gap:4px;flex-wrap:wrap">
+      ${AI_STEP_NAMES.map((n, i) => `
+        <button class="chip ${step === i + 1 ? 'on' : ''}" style="height:27px;padding:0 7px;font-size:11px" onclick="setAiStep(${i + 1})">${i + 1}. ${n}</button>${i < AI_STEP_NAMES.length - 1 ? '<span class="ai-step-arrow">›</span>' : ''}`).join('')}
+    </div>
+    <div class="muted2" style="margin-top:8px">第 ${step}/4 步 · ${stepName} · ${curCanteen().name || '我的餐厅'} · ${state.meal}</div>
+    <div style="margin-top:2px;font-size:11px;color:var(--pri);font-weight:600">${nextName ? '下一步：' + nextName : '配置完成后点击「生成菜单」'}</div>
+  </div>`;
+}
 function viewAi() {
   if (!dishPool().length) {
     return `
@@ -3968,7 +5495,6 @@ function viewAi() {
   ensureAiCells();
   syncAiFromCells();
   const step = Math.min(state.aiStep || 1, 4);
-  const availMeals = aiMealConfig();
   const selDates = Array.from(state.cfgDates).sort();
   const weekOff = state.cfgWeek || 0;
   const weekD = weekDaysOf(weekOff);
@@ -3995,52 +5521,46 @@ function viewAi() {
     : (!state.breakfastFixedOn ? '已关闭 · 随机出餐'
       : `${bfFixedCount} 天固定 · ${state.breakfastFixed.length} 道/天${bfUnfixed.length ? ` · ${bfUnfixed.length} 天随机` : ''}`);
   return `
-  ${guideHTML('ai')}
-  ${state.importStats ? `<div class="sec">${importBannerHtml('ai_import', '已载入菜品与食材', `已自动载入 <b>${state.importStats.dishes.toLocaleString()} 道菜品</b> · ${state.importStats.foods.toLocaleString()} 项食材，AI 将按你的餐厅配置直接出菜`)}</div>` : ''}
-  <div class="sec">
-    <div class="card" style="padding:10px 12px">
-      <div class="row" style="gap:6px;flex-wrap:wrap">
-        ${[['日期', 1], ['菜品', 2], ['配额', 3], ['生成', 4]].map(s => `
-          <button class="chip ${step === s[1] ? 'on' : ''}" style="height:27px;padding:0 10px;font-size:11.5px" onclick="setAiStep(${s[1]})">${s[1]}. ${s[0]}</button>`).join('')}
-        ${guideQuestion('ai')}
-      </div>
-      <div class="muted2" style="margin-top:8px">第 ${step}/4 步 · 当前：${curCanteen().name || '我的餐厅'} · ${state.meal}</div>
-    </div>
-  </div>
   <div style="${step === 1 ? '' : 'display:none'}">
-  <div class="sec">
+  <div class="sec" data-tour="ai-type">
     <div class="sec-title"><h3>餐型</h3></div>
     <div class="chips">
       ${['零点餐', '自助餐'].map(m => `<button class="chip ${state.meal === m ? 'on' : ''}" onclick="pickAiMealType('${m}')">${m}</button>`).join('')}
     </div>
   </div>
-  <div class="sec">
-    <div class="sec-title"><h3>日期与餐次</h3><span class="muted2">${weekText(weekOff)} · 默认周一至周五</span></div>
+  <div class="sec" data-tour="ai-date">
+    <div class="sec-title"><h3>周日期选择</h3><span class="muted2">${weekText(weekOff)} · 默认周一至周五</span></div>
     <div class="card" style="padding:10px">
       <div class="cal-head">
         <button class="cal-nav" onclick="shiftAiWeek(-1)">‹</button>
         <div class="grow" style="text-align:center;font-weight:600;font-size:13.5px">${weekText(weekOff)}<span class="muted2" style="font-weight:400;margin-left:6px">${weekLabel}</span></div>
         <button class="cal-nav" onclick="shiftAiWeek(1)">›</button>
       </div>
-      <div class="row" style="margin-top:10px">
-        <span class="grow" style="font-size:12.5px;font-weight:600">餐次配置</span>
-        <button class="btn sm line" style="height:26px;padding:0 9px" onclick="syncAiMealsToCanteen()">配置更新到餐厅</button>
+      <div class="cal-days" data-tour="ai-sync">
+        ${weekD.map((d, i) => {
+          const k = dkey(d);
+          return `<button class="cal-day ${state.cfgDates.has(k) ? 'on' : ''}" onclick="pickAiDate('${k}')">
+            <span class="dw">周${'一二三四五六日'[i]}</span>
+            <span class="dd">${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}</span>
+          </button>`;
+        }).join('')}
       </div>
-      <div class="chips" style="gap:6px;margin-top:6px">
-        ${MEAL_TIMES.map(m => `<button class="chip ${aiMealConfig().includes(m) ? 'on' : ''}" style="height:28px;padding:0 12px;font-size:11.5px" onclick="toggleAiMealConfig('${m}')">${m}</button>`).join('')}
-      </div>
-      <div class="muted2" style="margin-top:6px;font-size:11.5px">默认加载餐厅「${state.meal}」餐次配置，可在此调整后同步</div>
-      <div style="margin-top:10px">${weekMealMatrix(weekOff, state.cfgCells, availMeals, 'aiCell')}</div>
+      <div class="muted2" style="margin-top:8px;font-size:11.5px">点选本周要排菜的日期，可多选；切换周次会重置，不能跨周选择</div>
       <div class="row" style="margin-top:10px">
-        <span class="muted2 grow">已选 ${selDates.length} 天 · ${state.cfgCells.size} 个日期餐次 · 灰色为当前餐型未配置</span>
+        <span class="muted2 grow">已选 ${selDates.length} 天</span>
         <button class="btn sm line" onclick="resetAiDates()">重置默认</button>
       </div>
     </div>
   </div>
   </div>
   <div style="${step === 2 ? '' : 'display:none'}">
-  <div class="sec">
-    <div class="sec-title"><h3>菜品配额</h3><span class="muted2">${state.genTypes.length} 项</span></div>
+  <div class="sec" data-tour="ai-quota">
+    <div class="sec-title"><h3>菜品配额</h3>
+      <div class="row" style="gap:8px">
+        <span class="muted2">${state.genTypes.length} 项</span>
+        <button class="btn sm ghost" style="height:26px;padding:0 9px;font-size:11.5px" onclick="openQuotaTypePicker()">＋ 添加类型</button>
+      </div>
+    </div>
     <div class="card">
       <div class="row" style="margin-bottom:10px">
         <span class="muted grow">菜品可重复间隔</span>
@@ -4052,19 +5572,20 @@ function viewAi() {
       <div class="row" style="padding:2px 0 4px">
         <span style="width:50px;font-size:11px;color:var(--muted2)">部门</span>
         <span class="grow" style="font-size:11px;color:var(--muted2)">菜品类型</span>
-        <span style="width:92px;text-align:right;font-size:11px;color:var(--muted2)">数量</span>
+        <span style="width:116px;text-align:right;font-size:11px;color:var(--muted2)">数量</span>
       </div>
       ${state.genTypes.map(t => `
         <div class="row" style="padding:6px 0;gap:6px">
           <span style="width:50px;font-size:11.5px;color:var(--muted2)">${DT_DEPT[t] || '其他'}</span>
-          <span class="grow" style="font-size:13px">${t}</span>
+          <span class="grow" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>
           <div class="stepper sm"><button onclick="genQtyStep('${t}',-1)">−</button><span>${state.genQty[t] || 0}</span><button onclick="genQtyStep('${t}',1)">+</button></div>
+          <button class="type-del" title="删除类型" onclick="removeQuotaType('${t}')">×</button>
         </div>`).join('')}
     </div>
   </div>
   </div>
   <div style="${step === 2 ? '' : 'display:none'}">
-  <div class="sec">
+  <div class="sec" data-tour="ai-breakfast">
     <div class="sec-title"><h3>早餐固定餐</h3></div>
     ${!meals.includes('早餐') ? '<div class="card"><div class="empty">当前餐厅未设置早餐餐次</div></div>' : `
     <div class="card">
@@ -4089,9 +5610,9 @@ function viewAi() {
           return `<button class="chip ${fixed ? 'on' : ''}" style="height:28px;padding:0 10px;font-size:11.5px" onclick="toggleBfDay('${k}')">${dayLabel(k)} · ${fixed ? '固定' : '不固定'}</button>`;
         }).join('')}
       </div>
-      ${!bfSelected ? '<div class="muted2" style="margin-top:8px;color:#B37A00">⚠️ 当前未选择早餐餐次，本设置暂不生效</div>' : ''}
-      ${bfUnfixed.length ? `<div class="card" style="background:#FFF7E6;border:1px solid #FFE4A8;margin-top:10px;box-shadow:none">
-        <div style="font-size:12.5px;color:#8A5A00;line-height:1.6">⚠️ ${bfUnfixed.map(dayLabel).join('、')} 的早餐未固定，将按菜品库随机出餐</div>
+      ${!bfSelected ? '<div class="muted2" style="margin-top:8px;color:var(--pri)">⚠️ 当前未选择早餐餐次，本设置暂不生效</div>' : ''}
+      ${bfUnfixed.length ? `<div class="card" style="background:#EAF4FE;border:1px solid #D8E7F7;margin-top:10px;box-shadow:none">
+        <div style="font-size:12.5px;color:#1B5E9E;line-height:1.6">⚠️ ${bfUnfixed.map(dayLabel).join('、')} 的早餐未固定，将按菜品库随机出餐</div>
         <button class="btn sm line" style="margin-top:8px;height:28px" onclick="fixAllBfDays()">全部设为固定</button>
       </div>` : ''}
       ` : ''}
@@ -4099,7 +5620,7 @@ function viewAi() {
   </div>
   </div>
   <div style="${step === 3 ? '' : 'display:none'}">
-  <div class="sec">
+  <div class="sec" data-tour="ai-foodquota">
     <div class="sec-title"><h3>餐次食材周配额</h3></div>
     <div class="card">
       <div class="muted2" style="margin-bottom:8px">餐次与第 1 步联动，切换餐次会实时汇总本周配额</div>
@@ -4118,9 +5639,10 @@ function viewAi() {
   </div>
   </div>
   <div style="${step === 4 ? '' : 'display:none'}">
-  <div class="sec">
-    <button class="btn" onclick="runAi()">🤖 生成菜单（消耗 10 积分）</button>
-    <div class="muted2" style="text-align:center;margin-top:8px">当前积分 ${state.points} 分</div>
+  <div class="sec" data-tour="ai-generate">
+    <div style="display:flex;gap:10px">
+      <button class="btn" onclick="runAi()">🤖 生成菜单</button>
+    </div>
   </div>
   ${state.aiDone ? `
   <div class="sec">
@@ -4134,16 +5656,175 @@ function viewAi() {
   </div>
   <div style="height:8px"></div>`;
 }
+function aiDraftOwner() {
+  const c = curCanteen();
+  return (c && (c.phone || c.account || c.name)) || 'guest';
+}
+function aiDraftSnapshot() {
+  return {
+    owner: aiDraftOwner(),
+    step: Math.min(Math.max(1, state.aiStep || 1), 4),
+    lastStep: Math.min(Math.max(1, state.aiLastStep || state.aiStep || 1), 4),
+    meal: state.meal,
+    week: state.cfgWeek,
+    cells: [...(state.cfgCells || [])],
+    dates: [...(state.cfgDates || [])],
+    genMeals: [...state.genMeals],
+    genTypes: state.genTypes.slice(),
+    genQty: { ...state.genQty },
+    interval: state.interval,
+    breakfastFixedOn: !!state.breakfastFixedOn,
+    breakfastFixed: state.breakfastFixed.slice(),
+    breakfastUnfixed: [...state.breakfastUnfixed],
+    quotaMeal: JSON.parse(JSON.stringify(state.quotaMeal)),
+    cfgMeal: state.cfgMeal,
+    aiDone: !!state.aiDone,
+    aiMenuDishes: state.aiMenuDishes.slice(),
+    aiMenuDates: state.aiMenuDates.slice(),
+    aiMeals: state.aiMeals ? state.aiMeals.slice() : null,
+    aiMealsType: state.aiMealsType || '',
+    aiJustSaved: !!state.aiJustSaved,
+    aiJustConfirmed: !!state.aiJustConfirmed,
+    aiSavedWeek: state.aiSavedWeek
+  };
+}
+function saveAiDraft() {
+  try {
+    localStorage.setItem(AI_DRAFT_KEY, JSON.stringify(aiDraftSnapshot()));
+    localStorage.setItem(AI_LAST_OP_KEY, JSON.stringify({
+      owner: aiDraftOwner(),
+      step: Math.min(Math.max(1, state.aiStep || 1), 4),
+      week: state.cfgWeek,
+      meal: state.meal,
+      ts: Date.now()
+    }));
+  } catch (e) {}
+}
+function lastAiOpInfo() {
+  try {
+    const d = JSON.parse(localStorage.getItem(AI_LAST_OP_KEY) || 'null');
+    if (d && d.owner === aiDraftOwner() && d.step) return d;
+  } catch (e) {}
+  return null;
+}
+function lastOpTimeText(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function resumeLastOp() {
+  const lp = lastPageInfo();
+  const page = lp && (lp.page || lp.sub || lp.tab);
+  if (page && page !== 'ai') { restoreLastFunctionPage(lp, true); return; }
+  const op = lastAiOpInfo();
+  if (!op) { if (lp) { restoreLastFunctionPage(lp, true); return; } toast('暂无上次操作记录'); return; }
+  if (op.meal) state.meal = op.meal;
+  if (typeof op.week === 'number') state.cfgWeek = op.week;
+  startAi();
+  state.aiStep = Math.min(Math.max(1, op.step || 1), 4);
+  state.aiLastStep = state.aiStep;
+  state.aiResumeStep = state.aiStep;
+  saveAiDraft();
+  render();
+}
+function dismissLastOp() {
+  try { localStorage.setItem(AI_LAST_OP_HIDDEN_KEY, aiDraftOwner()); } catch (e) {}
+  toast('已收起上次操作，可从功能块标识进入');
+  render();
+}
+function loadAiDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(AI_DRAFT_KEY) || 'null');
+    if (d && d.owner === aiDraftOwner()) return d;
+  } catch (e) {}
+  return null;
+}
+function applyAiDraft(d) {
+  if (!d) return false;
+  state.aiStep = Math.min(Math.max(1, d.step || 1), 4);
+  state.aiLastStep = Math.min(Math.max(1, d.lastStep || d.step || 1), 4);
+  if (d.meal) state.meal = d.meal;
+  state.cfgWeek = typeof d.week === 'number' ? d.week : 1;
+  state.cfgCells = new Set(d.cells || []);
+  state.cfgDates = new Set(d.dates || []);
+  state.genMeals = new Set(d.genMeals || []);
+  if (Array.isArray(d.genTypes) && d.genTypes.length) state.genTypes = d.genTypes.slice();
+  if (d.genQty) state.genQty = { ...d.genQty };
+  if (typeof d.interval === 'number') state.interval = d.interval;
+  state.breakfastFixedOn = !!d.breakfastFixedOn;
+  state.breakfastFixed = Array.isArray(d.breakfastFixed) ? d.breakfastFixed.slice() : [];
+  state.breakfastUnfixed = new Set(d.breakfastUnfixed || []);
+  if (d.quotaMeal) state.quotaMeal = JSON.parse(JSON.stringify(d.quotaMeal));
+  if (d.cfgMeal) state.cfgMeal = d.cfgMeal;
+  state.aiDone = !!d.aiDone;
+  state.aiMenuDishes = Array.isArray(d.aiMenuDishes) ? d.aiMenuDishes.slice() : [];
+  state.aiMenuDates = Array.isArray(d.aiMenuDates) ? d.aiMenuDates.slice() : [];
+  state.aiMeals = Array.isArray(d.aiMeals) ? d.aiMeals : null;
+  state.aiMealsType = d.aiMealsType || '';
+  state.aiJustSaved = !!d.aiJustSaved;
+  state.aiJustConfirmed = !!d.aiJustConfirmed;
+  if (typeof d.aiSavedWeek === 'number') state.aiSavedWeek = d.aiSavedWeek;
+  return true;
+}
+function clearAiDraft() {
+  try { localStorage.removeItem(AI_DRAFT_KEY); } catch (e) {}
+}
+function dismissAiResume() {
+  state.aiResumeStep = 0;
+  saveAiDraft();
+  render();
+}
+function aiExistingMenuInfo() {
+  const w = state.cfgWeek == null ? 1 : state.cfgWeek;
+  const list = weekMenus(w).filter(m => m.dishIds.length && (!m.mealType || m.mealType === state.meal));
+  if (!list.length) return null;
+  return {
+    week: w,
+    dates: list.map(m => m.date).sort(),
+    pending: list.some(m => m.status !== '已确认')
+  };
+}
+function viewAiExistingMenu() {
+  const info = aiExistingMenuInfo();
+  if (!info) { toast('当前周期暂无已生成菜单'); return; }
+  openSheet(`
+    <h4>跳转到我的菜单</h4>
+    <div class="s-sub">当前周期菜单已生成，将前往「我的菜单」查看</div>
+    <div class="card" style="background:var(--bg);box-shadow:none;margin-top:10px">
+      <div class="row"><span class="lf">📍</span><span class="grow">跳转路径</span><span class="v">工作台 → 我的菜单</span></div>
+      <div class="row" style="margin-top:8px"><span class="lf">🗓</span><span class="grow">菜单周期</span><span class="v">${weekRangeText(info.week)}</span></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn line" onclick="closeSheet()">取消</button>
+      <button class="btn" onclick="confirmGoAiMenu(${info.week})">去我的菜单</button>
+    </div>`);
+}
+function confirmGoAiMenu(week) {
+  const info = aiExistingMenuInfo();
+  closeSheet();
+  openMyMenuPage(week, info ? info.dates : null, '工作台 → 我的菜单');
+}
 function aiDockHtml() {
   const step = Math.min(state.aiStep || 1, 4);
+  const exist = aiExistingMenuInfo();
   return `
   ${step < 4 ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px">
     ${state.syncOpen ? `<button class="btn sm line" style="height:28px;padding:0 10px;font-size:11.5px" onclick="syncAiMealsToCanteen()">配置更新到餐厅</button>` : ''}
-    <button class="sync-toggle" style="margin-left:6px" onclick="toggleSyncMore()" title="配置更新到餐厅"><span style="display:inline-block;transform:rotate(${state.syncOpen ? 0 : 180}deg)">▾</span></button>
+    <button class="sync-toggle ${state.syncOpen ? '' : 'attn'}" style="margin-left:6px" onclick="toggleSyncMore()" title="配置更新到餐厅" aria-label="展开配置更新到餐厅"><span style="display:inline-block;transform:rotate(${state.syncOpen ? 0 : 180}deg)">▾</span></button>
+  </div>` : ''}
+  <div class="ai-util">
+    <button onclick="gestureBack()">← 手势:返回</button>
+    <button onclick="gestureClose()">✕ 手势:退出</button>
+  </div>
+  ${exist ? `<div class="ai-exist-hint ${exist.pending ? 'pending' : ''}" onclick="viewAiExistingMenu()">
+    <span class="dot"></span>
+    <span class="grow">当前周期菜单已生成 · ${exist.pending ? '待确认' : '已确认'}</span>
+    <span class="ai-exist-link">直接查看 ›</span>
   </div>` : ''}
   <div style="display:flex;gap:10px">
     ${step > 1 ? `<button class="btn line" onclick="setAiStep(${step - 1})">上一步</button>` : ''}
-    ${step < 4 ? `<button class="btn" onclick="setAiStep(${step + 1})">下一步</button>` : ''}
+    ${exist ? `<button class="btn line" onclick="viewAiExistingMenu()">查看菜单</button>` : ''}
+    ${step < 4 ? `<button class="btn" onclick="setAiStep(${step + 1})">下一步：${AI_STEP_NAMES[step]}</button>` : ''}
   </div>`;
 }
 function dishDockHtml() {
@@ -4157,13 +5838,23 @@ function myMenuDockHtml() {
   const allOk = weekAllConfirmed(weekMenus(w));
   return allOk
     ? `<button class="btn" onclick="generateWeekOrders(${w})">生成每天订货单</button>`
-    : `<button class="btn" onclick="confirmWeekAndOrder(${w})">确认并生成订货单</button>`;
+    : `<button class="btn" onclick="confirmWeekAndOrderWithConfirm(${w}, false)">确认并生成订货单</button>`;
 }
 function aiMenuDockHtml() {
+  if (state.aiJustConfirmed) {
+    return `<div class="dock3">
+      <button class="btn line" onclick="backToAiStepPage()">返回上一步</button>
+      <button class="btn" onclick="goMenuQuery()">查看我的菜单</button>
+    </div>`;
+  }
+  if (state.aiJustSaved) {
+    return `<div class="dock3">
+      <button class="btn line" onclick="backToAiStepPage()">返回上一步</button>
+      <button class="btn" onclick="goMenuQueryFromSaved()">去我的菜单确认</button>
+    </div>`;
+  }
   return `<div class="dock3">
-    <button class="btn line" onclick="saveAiToMyMenu()">暂存</button>
-    <button class="btn line" onclick="openAiMenuAddDish()">＋ 新增菜品</button>
-    <button class="btn" onclick="confirmAiAndOrder()">去订货</button>
+    <button class="btn" onclick="saveAiToMyMenu()">保存到我的菜单</button>
   </div>`;
 }
 
@@ -4213,6 +5904,7 @@ function viewAiMenu() {
       <button class="btn sm ghost" onclick="shareAiMenu()">菜单分享</button>
     </div>
   </div>
+  ${state.aiJustConfirmed ? `<div class="sec"><div class="card" style="background:#E8FFEA;border:1px solid #CBEFD5;font-size:12.5px;color:#1B6B3C;line-height:1.6">✅ 本周菜单已确认，订货单已生成。本页不再提供重复生成订货单入口，可在下方查看菜单或订货单。</div></div>` : state.aiJustSaved ? `<div class="sec"><div class="card" style="background:#FFF7E6;border:1px solid #FFE4A8;font-size:12.5px;color:#8A5A00;line-height:1.6">📌 本周菜单已暂存，请前往「我的菜单」确认后生成订货单；本页不再提供暂存与生成订货单入口。</div></div>` : ''}
   <div class="sec">
     <div class="card" style="padding:12px">
       <div class="row" style="cursor:pointer" onclick="toggleAiFilter()">
@@ -4249,11 +5941,48 @@ function viewAiMenu() {
   <div style="height:10px"></div>`;
 }
 function saveAiToMyMenu() {
+  if (state.aiJustConfirmed) { toast('该菜单已确认，无需重复暂存'); return; }
+  if (state.aiJustSaved) { toast('该菜单已暂存，无需重复暂存'); return; }
+  const dates = state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort();
+  const first = dates.length ? MENUS.find(m => m.date === dates[0]) : null;
+  if (!first) { toast('请先生成菜单'); return; }
+  const info = aiExistingMenuInfo();
+  if (info && !info.pending) {
+    openSheet(`<h4>当前餐型本周已有已确认菜单</h4>
+      <div class="s-sub">${canteenLabel()} · ${state.meal} · ${weekRangeText(state.cfgWeek)} 的菜单已确认。<br>请选择本次暂存方式：</div>
+      <div class="card" style="background:var(--bg);box-shadow:none;padding:0 12px">
+        <div class="list-row" onclick="doSaveAiToMyMenu('replace')">
+          <div class="grow"><div style="font-weight:600">直接替换</div><div class="muted2">覆盖本周菜单，名称不带编号</div></div><span class="chev">›</span>
+        </div>
+        <div class="list-row" onclick="doSaveAiToMyMenu('new')">
+          <div class="grow"><div style="font-weight:600">生成新菜单</div><div class="muted2">按编号命名（2）（3）…，便于与原菜单区分</div></div><span class="chev">›</span>
+        </div>
+      </div>
+      <div style="margin-top:14px"><button class="btn line" onclick="closeSheet()">取消</button></div>`);
+    return;
+  }
+  doSaveAiToMyMenu('replace');
+}
+function doSaveAiToMyMenu(mode) {
+  closeSheet();
   const dates = state.aiMenuDates.length ? state.aiMenuDates : Array.from(state.cfgDates).sort();
   const first = dates.length ? MENUS.find(m => m.date === dates[0]) : null;
   if (!first) { toast('请先生成菜单'); return; }
   syncAiMenus(true);
-  state.aiSavedWeek = first.week;
+  const w = first.week;
+  const currentNo = Math.max(1, ...weekMenus(w).map(m => m.menuNo || 1));
+  const no = mode === 'new' ? currentNo + 1 : 1;
+  weekMenus(w).forEach(m => {
+    if (m.dishIds.length) {
+      m.menuNo = no;
+      m.status = '待确认';
+      m.confirmedAt = '';
+    }
+  });
+  state.aiSavedWeek = w;
+  state.aiJustSaved = true;
+  state.menuHighlightWeek = w;
+  saveAiDraft();
   state.tab = 'menu'; state.sub = 'aiSaved'; state.menuTab = 'hist';
   render();
 }
@@ -4305,7 +6034,7 @@ function doAiMenuDishDelete(id) {
 function setOrderTab(t) { state.orderTab = t; render(); }
 function viewOrderHub() {
   if (state.role === 'supplier') return viewSharedOrders();
-  return `<div class="page-tabs" style="margin:4px 0 12px">
+  return `<div class="page-tabs" style="margin:4px 0 12px" data-tour="order-tabs">
     <button class="${state.orderTab === 'main' ? 'on' : ''}" onclick="setOrderTab('main')">订货单</button>
     <button class="${state.orderTab === 'shared' ? 'on' : ''}" onclick="setOrderTab('shared')">分享的订货单</button>
   </div>` + (state.orderTab === 'shared' ? viewSharedOrders() : viewOrderHubBody());
@@ -4313,7 +6042,6 @@ function viewOrderHub() {
 function viewOrderHubBody() {
   if (!menusWithDishes().length) {
     return `
-    ${guideHTML('order')}
     <div class="watermark-card">
       <div class="wm-txt">还没有可订货的菜单</div>
       <div class="wm-sub">菜品与食材已自动导入，生成并确认菜单后即可生成每天的订货单</div>
@@ -4322,13 +6050,12 @@ function viewOrderHubBody() {
   }
   const unconfirmed = menusWithDishes().some(m => m.status === '待确认');
   return `
-  ${hasOrderData() ? '' : guideHTML('order')}
   ${unconfirmed && !hasOrderData() ? `<div class="card" style="background:#FFF7E6;border:1px solid #FFE4A8;display:flex;align-items:center;gap:8px">
     <span class="tag warn">待确认</span>
     <span class="muted2 grow">菜单还未全部确认，建议先确认整周菜单再生成订货单</span>
     <button class="btn sm line" onclick="goMenuMine()">去确认</button>
   </div>` : ''}
-  <div class="card" onclick="openPage('order')" style="display:flex;align-items:center;gap:12px">
+  <div class="card" onclick="openPage('order')" data-tour="order-main" style="display:flex;align-items:center;gap:12px">
     <div class="dish-thumb" style="width:46px;height:46px;background:#E6F2FC;font-size:21px">📦</div>
     <div class="grow"><div style="font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px">订货确认 ${pendingOrderCount() ? `<span class="tag red">待订货单 ${pendingOrderCount()}</span>` : ''}</div>
       <div class="muted2" style="margin-top:2px">按日期确认餐厅食材订货单，支持分享给供应商</div></div>
@@ -4409,13 +6136,33 @@ function filterSharedOrderRows(kw) {
   const empty = document.getElementById('sharedOrderEmpty');
   if (empty) empty.style.display = visible ? 'none' : '';
 }
+function openSharedOrderHelp(id) {
+  openSheet(`
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <h4 class="grow">分享的订货单 · 功能说明</h4>
+      <button class="sheet-help" onclick="showSharedOrder('${id}')">×</button>
+    </div>
+    <div class="s-sub">别人分享给你的订货单，只能查看，不会写入你的订货单</div>
+    <div class="card" style="background:var(--bg);box-shadow:none">
+      <div class="guide-step"><b>1</b><span>这里展示对方分享时的食材、数量和金额。</span></div>
+      <div class="guide-step"><b>2</b><span>分享编号固化订货单快照，对方之后改单不影响这里。</span></div>
+      <div class="guide-step"><b>3</b><span>可下载订货单；如需订货，请在自己的订货单中操作。</span></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="showSharedOrder('${id}')">返回订货单</button></div>`);
+  $('sheet').classList.add('tall');
+}
 function showSharedOrder(id) {
   const s = SHARED_ORDERS.find(x => x.id === id);
   if (!s) return;
   const { items, total } = sharedOrderInfo(s);
   openSheet(`
-    <h4>${sharedOrderName(s)}</h4>
-    <div class="s-sub">${s.from} · ${s.canteen} · ${s.time} 分享</div>
+    <div class="row" style="align-items:flex-start;gap:8px">
+      <div class="grow">
+        <h4 style="margin-bottom:4px">${sharedOrderName(s)}</h4>
+        <div class="s-sub" style="margin-bottom:0">${s.from} · ${s.canteen} · ${s.time} 分享</div>
+      </div>
+      <button class="sheet-help" title="功能说明" onclick="openSharedOrderHelp('${s.id}')">?</button>
+    </div>
     <div class="row" style="gap:6px;margin-top:8px">
       <span class="tag blue">分享单号 ${s.id}</span>
     </div>
@@ -4556,7 +6303,7 @@ function viewOrder() {
       }).join('')}
     </div>
   </div>
-  <div style="height:78px"></div>
+  <div style="height:96px"></div>
   <div class="order-foot">
     <div class="grow">
       <div class="muted2">共 ${FOODS.length} 项 · ${d.md} 送</div>
@@ -4636,7 +6383,8 @@ function viewCheck() {
       </div>`;
     }).join('')}
   </div>
-  <div class="sec"><button class="btn" onclick="toast('核对完成，差异已提交供应商')">确认核对结果</button></div>`;
+  <div style="height:88px"></div>
+  <div class="fixed-action"><button class="btn" onclick="toast('核对完成，差异已提交供应商')">确认核对结果</button></div>`;
 }
 function selectCheckOrder(i) {
   state.orderDate = i;
@@ -4685,24 +6433,18 @@ function viewSupplierMe() {
   </div>
   <div class="sec">
     <div class="card">
-      <div class="list-row" onclick="openPage('comingSoon')"><span class="lf">🚀</span><span class="grow">敬请期待</span><span class="v">新功能 · 可点赞</span><span class="chev">›</span></div>
       <div class="list-row" onclick="openFeedback()"><span class="lf">💬</span><span class="grow">我要反馈</span><span class="chev">›</span></div>
       <div class="list-row" onclick="openPage('updates')"><span class="lf">🧾</span><span class="grow">版本更新说明</span><span class="v">${APP_VERSION}</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="toggleGuideFab()"><span class="lf"><img src="../logo-shangshan.png" alt="小膳" style="width:20px;height:20px;border-radius:5px"></span><span class="grow">小膳</span><span class="tag ${state.guideFabHidden ? 'gray' : 'green'}">${state.guideFabHidden ? '已关闭' : '已开启'}</span><span class="chev">›</span></div>
     </div>
-  </div>
-  <div class="sec">
-    <div class="card">
-      <div class="list-row" onclick="openLegal('terms')"><span class="lf">📄</span><span class="grow">用户协议</span><span class="chev">›</span></div>
-      <div class="list-row" onclick="openLegal('privacy')"><span class="lf">🛡</span><span class="grow">隐私政策</span><span class="chev">›</span></div>
-    </div>
-  </div>
-  <div class="sec" style="display:flex;gap:10px">
-    <button class="btn line" onclick="backToPc()">返回 PC 登录页</button>
-    <button class="btn line" onclick="backToSite()">返回官网</button>
   </div>
   <div class="sec" style="display:flex;gap:10px">
     ${FEATURE_FLAGS.identitySwitch ? `<button class="btn line" onclick="switchIdentity()">身份切换</button>` : ''}
     <button class="btn line" style="color:#D83931;border-color:#FFD6D0" onclick="logout()">退出登录</button>
+  </div>
+  <div class="sec" style="display:flex;gap:10px">
+    <button class="btn line" onclick="backToPc()">返回 PC 登录页</button>
+    <button class="btn line" onclick="backToSite()">返回官网</button>
   </div>
   <div class="muted2" style="text-align:center;margin:10px 0 4px">供应商账号仅可查看食材库与餐厅分享的订货单</div>`;
 }
@@ -4710,41 +6452,33 @@ function viewMe() {
   if (state.role === 'supplier') return viewSupplierMe();
   const c = curCanteen();
   return `
-  <div class="me-hero">
+  <div class="me-hero" data-tour="me-hero">
     <div class="avatar">🍽</div>
     <div class="grow"><div style="font-size:16px;font-weight:600">${c.name || '我的餐厅'}</div>
       <div style="font-size:11.5px;opacity:.82;margin-top:2px">${c.account} · ${c.post}</div></div>
-    <span class="pill" style="background:rgba(255,255,255,.2);padding:4px 9px;border-radius:11px;font-size:11px">${state.demo ? '演示账号' : '新客户'}</span>
+    <span class="pill" style="background:rgba(255,255,255,.2);padding:4px 9px;border-radius:11px;font-size:11px">${state.demo ? '有数据账号' : '新客户'}</span>
   </div>
-  <div class="sec">
+  <div class="sec" data-tour="me-account">
     <div class="card">
-      <div class="list-row"><span class="lf">🏢</span><span class="grow">所属企业</span><span class="v">${c.ent || '待完善'}</span></div>
       <div class="list-row" onclick="openPage('canteen')"><span class="lf">🍽</span><span class="grow">我的餐厅</span><span class="v">${c.name || '待完善'}</span><span class="chev">›</span></div>
     </div>
   </div>
-  <div class="sec">
+  <div class="sec" data-tour="me-actions">
     <div class="card">
-      <div class="list-row" onclick="openPage('comingSoon')"><span class="lf">🚀</span><span class="grow">敬请期待</span><span class="v">新功能 · 可点赞</span><span class="chev">›</span></div>
       <div class="list-row" onclick="openFeedback()"><span class="lf">💬</span><span class="grow">我要反馈</span><span class="chev">›</span></div>
       <div class="list-row" onclick="openPage('updates')"><span class="lf">🧾</span><span class="grow">版本更新说明</span><span class="v">${APP_VERSION}</span><span class="chev">›</span></div>
+      <div class="list-row" onclick="toggleGuideFab()"><span class="lf"><img src="../logo-shangshan.png" alt="小膳" style="width:20px;height:20px;border-radius:5px"></span><span class="grow">小膳</span><span class="tag ${state.guideFabHidden ? 'gray' : 'green'}">${state.guideFabHidden ? '已关闭' : '已开启'}</span><span class="chev">›</span></div>
     </div>
-  </div>
-  <div class="sec">
-    <div class="card">
-      <div class="list-row" onclick="openLegal('terms')"><span class="lf">📄</span><span class="grow">用户协议</span><span class="chev">›</span></div>
-      <div class="list-row" onclick="openLegal('privacy')"><span class="lf">🛡</span><span class="grow">隐私政策</span><span class="chev">›</span></div>
-      <div class="list-row" onclick="openPrivacySettings()"><span class="lf">⚙️</span><span class="grow">隐私设置</span><span class="v">个性化 / 通知 / 位置</span><span class="chev">›</span></div>
-    </div>
-  </div>
-  <div class="sec" style="display:flex;gap:10px">
-    <button class="btn line" onclick="backToPc()">返回 PC 登录页</button>
-    <button class="btn line" onclick="backToSite()">返回官网</button>
   </div>
   <div class="sec" style="display:flex;gap:10px">
     ${FEATURE_FLAGS.identitySwitch ? `<button class="btn line" onclick="switchIdentity()">身份切换</button>` : ''}
     <button class="btn line" style="color:#D83931;border-color:#FFD6D0" onclick="logout()">退出登录${state.newUser ? '（数据清零）' : ''}</button>
   </div>
-  <div class="muted2" style="text-align:center;margin:10px 0 4px">${state.newUser ? '新客户账号退出后，配置与业务数据将清零' : '演示账号数据仅用于体验，不会保存'}</div>`;
+  <div class="sec" style="display:flex;gap:10px">
+    <button class="btn line" onclick="backToPc()">返回 PC 登录页</button>
+    <button class="btn line" onclick="backToSite()">返回官网</button>
+  </div>
+  <div class="muted2" style="text-align:center;margin:10px 0 4px">${state.newUser ? '新客户账号退出后，配置与业务数据将清零' : '有数据账号仅用于体验，不会保存'}</div>`;
 }
 
 /* ---- 版本更新说明 ---- */
@@ -4951,7 +6685,7 @@ function viewCanteen() {
   const totalPeople = c.types.reduce((s, t) => s + typePeakPeople(t), 0);
   const staff = [{ name: c.owner, phone: c.phone, role: '餐厅管理员', on: true, isOwner: true }].concat(state.subs);
   return `
-  <div class="hero">
+  <div class="hero" data-tour="canteen-hero">
     <div class="h-top"><span>餐厅档案</span><span>${c.status}</span></div>
     <h2>${c.name || '我的餐厅'}</h2>
     <div class="sub">${c.ent || '待完善'} · ${c.address || '待完善'}</div>
@@ -4963,7 +6697,7 @@ function viewCanteen() {
   </div>
   <div class="sec">
     <div class="sec-title"><h3>餐厅列表</h3><span class="muted2">${CANTEENS.length} 个 · 点击切换</span></div>
-    <div class="card" style="padding:0 12px">
+    <div class="card" style="padding:0 12px" data-tour="canteen-list">
       ${CANTEENS.map((x, i) => `<div class="list-row" onclick="switchCanteen(${i})">
         <div class="dish-thumb" style="background:${i === state.canteenIdx ? 'var(--pri-soft)' : '#F2F3F5'}">🏢</div>
         <div class="grow">
@@ -4976,14 +6710,14 @@ function viewCanteen() {
     </div>
   </div>
   ${state.importStats && state.newUser ? `
-  <div class="sec">
+  <div class="sec" data-tour="canteen-init">
     <div class="card">
       <div class="row"><span class="grow" style="font-weight:600">数据初始化</span><span class="tag green">已完成</span></div>
       <div class="muted2" style="margin-top:6px;line-height:1.7">随餐厅创建自动导入：菜品 ${state.importStats.dishes.toLocaleString()} 道 · 食材 ${state.importStats.foods.toLocaleString()} 项 · 行业菜单 ${state.importStats.menus} 套</div>
     </div>
   </div>` : ''}
   ${state.newUser ? `
-  <div class="sec">
+  <div class="sec" data-tour="canteen-base">
     <div class="sec-title"><h3>基础配置</h3></div>
     <div class="card" style="padding:0 12px">
       ${WIZ_STEPS.map((s, i) => {
@@ -4998,7 +6732,7 @@ function viewCanteen() {
       }).join('')}
     </div>
   </div>` : ''}
-  <div class="sec">
+  <div class="sec" data-tour="canteen-info">
     <div class="sec-title"><h3>餐厅信息</h3></div>
     <div class="card">
       <div class="list-row"><span class="lf">🏷</span><span class="grow">餐厅名称</span><span class="v">${c.name || '待完善'}</span></div>
@@ -5008,7 +6742,7 @@ function viewCanteen() {
       <div class="list-row"><span class="lf">🟢</span><span class="grow">营业状态</span><span class="tag ${c.status === '营业中' ? 'green' : 'warn'}">${c.status}</span></div>
     </div>
   </div>
-  <div class="sec">
+  <div class="sec" data-tour="canteen-types">
     <div class="sec-title"><h3>餐型配置</h3>
       <div class="row" style="gap:8px">
         <span class="muted2">${c.types.length} 种</span>
@@ -5039,7 +6773,7 @@ function viewCanteen() {
       </div>`).join('') : `<div class="card"><div class="empty">暂无餐型配置</div>
         ${state.newUser ? `<button class="btn line" onclick="openWizard(1)">去配置餐型</button>` : ''}</div>`)}
   </div>
-  <div class="sec">
+  <div class="sec" data-tour="canteen-staff">
     <div class="sec-title"><h3>餐厅人员</h3>
       <div class="row" style="gap:10px">
         <button class="more" onclick="shareStaffInvite()">分享邀请</button>
@@ -5226,12 +6960,11 @@ function viewFoodLib() {
   const count = (s) => filtered.filter(f => f.status === s).length;
   const cats = FOOD_CATS.filter(c => filtered.some(f => f.cat === c));
   return `
-  ${state.importStats ? importBannerHtml('foodlib_import', '食材数据', `已自动导入 ${state.importStats.foods.toLocaleString()} 项食材数据，含供应商与参考价；当前展示常用 ${INGREDIENTS.length} 项`) : ''}
-  <div class="row" style="margin:4px 0 8px">
+  <div class="row" style="margin:4px 0 8px" data-tour="food-search">
     <input class="search-input" id="foodKw" value="${state.foodKw}" placeholder="搜索食材 / 规格 / 供应商">
     <button class="btn sm" style="height:34px" onclick="setFoodKw()">查询</button>
   </div>
-  <div class="chips" style="margin-bottom:8px">
+  <div class="chips" style="margin-bottom:8px" data-tour="food-cats">
     ${['全部', ...FOOD_CATS].map(c => `<button class="chip ${state.foodCat === c ? 'on' : ''}" onclick="setFoodCat('${c}')">${c}</button>`).join('')}
   </div>
   <div class="chips" style="margin-bottom:10px">
@@ -5910,9 +7643,25 @@ function setCheckDishWeight(fid, did, v) {
   state.checkDishWeights[fid + ':' + did] = n;
   toast('重量已更新'); render();
 }
-function startAi() { state.tab = 'ai'; state.sub = null; state.aiStep = 1; state.cfgCells = null; state.aiMeals = null; state.aiMealsType = ''; state.syncOpen = false; render(); }
+function startAi() {
+  state.tab = 'ai'; state.sub = null;
+  const d = loadAiDraft();
+  if (d) {
+    applyAiDraft(d);
+    state.aiResumeStep = Math.min(Math.max(1, d.step || 1), 4);
+    state.aiVisited = true;
+  } else {
+    state.aiResumeStep = 0;
+    state.aiStep = 1; state.aiLastStep = 1;
+    state.cfgCells = null; state.aiMeals = null; state.aiMealsType = '';
+    state.syncOpen = false;
+    state.aiJustSaved = false; state.aiJustConfirmed = false;
+    state.menuHighlightWeek = null;
+    state.aiVisited = true;
+  }
+  render();
+}
 function runAi() {
-  if (state.points < 10) { toast('积分不足，请先充值'); return; }
   syncAiFromCells();
   const dates = Array.from(state.cfgDates).sort();
   const meals = aiMealConfig();
@@ -5921,19 +7670,23 @@ function runAi() {
   const perMeal = state.genTypes.reduce((s, t) => s + (state.genQty[t] || 0), 0);
   const perDay = perMeal * genSel.length;
   const unfixed = genSel.includes('早餐') ? dates.filter(k => state.breakfastUnfixed.has(k)).length : 0;
+  const exist = aiExistingMenuInfo();
   openSheet(`
     <h4>确认生成菜单</h4>
-    <div class="s-sub">生成后将自动写入所选日期的菜单，消耗 10 积分</div>
+    <div class="s-sub">${exist ? '该餐型本周已有菜单，继续生成会覆盖所选日期的原菜单' : '生成后将自动写入所选日期的菜单'}</div>
     <div class="sum-grid" style="margin-top:14px">
       <div class="sum-cell" style="background:var(--bg)"><b>${dates.length}</b><span>天</span></div>
       <div class="sum-cell" style="background:var(--bg)"><b>${genSel.length}</b><span>餐次</span></div>
       <div class="sum-cell" style="background:var(--bg)"><b>${perMeal}</b><span>道/餐</span></div>
-      <div class="sum-cell" style="background:var(--bg)"><b>${state.points - 10}</b><span>剩余积分</span></div>
     </div>
-    ${unfixed ? `<div class="muted2" style="margin-top:10px;color:#B37A00">⚠️ ${unfixed} 天早餐未固定，将随机出餐</div>` : ''}
+    ${exist ? `<div class="card" style="background:#EAF4FE;border:1px solid #D8E7F7;margin-top:12px;box-shadow:none">
+      <div style="font-weight:600;font-size:13px;color:#1B5E9E">当前餐型本周已有菜单</div>
+      <div class="muted2" style="margin-top:4px;line-height:1.6">${weekRangeText(exist.week)} 已生成 ${exist.dates.length} 天菜单。确认后将覆盖所选日期的原菜单。</div>
+    </div>` : ''}
+    ${unfixed ? `<div class="muted2" style="margin-top:10px;color:#1B5E9E">⚠️ ${unfixed} 天早餐未固定，将随机出餐</div>` : ''}
     <div style="display:flex;gap:10px;margin-top:16px">
       <button class="btn line" onclick="closeSheet()">再检查一下</button>
-      <button class="btn" onclick="startAiGenerate()">确认生成</button>
+      <button class="btn" onclick="startAiGenerate()">${exist ? '覆盖并生成' : '确认生成'}</button>
     </div>`);
 }
 function startAiGenerate() {
@@ -5950,12 +7703,14 @@ function startAiGenerate() {
       clearInterval(timer);
       setTimeout(() => {
         $('progress').classList.remove('on');
-        state.points -= 10;
         state.aiDone = true;
         state.aiMenuDishes = aiResultDishes().map(d => d.id);
         state.aiMenuDates = Array.from(state.cfgDates).sort();
         state.aiCells = null;
         state.aiFilterCollapse = true;
+        state.aiJustSaved = false;
+        state.aiJustConfirmed = false;
+        state.menuHighlightWeek = null;
         state.sub = 'aiMenu';
         const days = syncAiMenus(true);
         toast('已生成 ' + state.aiMenuDishes.length + ' 道菜 · 自动写入 ' + days + ' 天菜单');
